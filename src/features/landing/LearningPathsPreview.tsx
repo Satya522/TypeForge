@@ -18,7 +18,7 @@ const learningPaths = [
     hint: 'Foundation track',
     stage: '01',
     signal: 'Clean baseline',
-    route: 'Posture / rhythm / reach',
+    route: 'Posture · Rhythm · Reach',
     progress: 35,
     icon: BookOpen,
     color: '#4f8dfd',
@@ -31,7 +31,7 @@ const learningPaths = [
     hint: 'Best first milestone',
     stage: '02',
     signal: 'Finger map',
-    route: 'Home keys / accuracy / recall',
+    route: 'Home keys · Accuracy · Recall',
     progress: 52,
     icon: Keyboard,
     color: '#6fa7ff',
@@ -44,7 +44,7 @@ const learningPaths = [
     hint: 'Goal: 70+ WPM',
     stage: '03',
     signal: 'Tempo control',
-    route: 'Pace / burst / recovery',
+    route: 'Pace · Burst · Recovery',
     progress: 64,
     icon: Gauge,
     color: '#7b61ff',
@@ -57,7 +57,7 @@ const learningPaths = [
     hint: 'High-accuracy track',
     stage: '04',
     signal: 'Precision reps',
-    route: 'Dense text / symbols / flow',
+    route: 'Dense text · Symbols · Flow',
     progress: 82,
     icon: Sparkles,
     color: '#dfe9ff',
@@ -66,23 +66,21 @@ const learningPaths = [
 
 function AnimatedProgress({ value, color, inView }: { value: number; color: string; inView: boolean }) {
   return (
-    <div className="relative mt-4 h-2 w-full overflow-hidden rounded-full bg-white/[0.055] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+    <div className="relative mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
       <motion.div
         className="absolute inset-y-0 left-0 rounded-full"
         style={{ background: `linear-gradient(90deg, ${color}88, ${color})` }}
         initial={{ width: '0%' }}
         animate={inView ? { width: `${value}%` } : { width: '0%' }}
-        transition={{ duration: 1.5, ease: [0.16, 1, 0.3, 1], delay: 0.3 }}
+        transition={{ duration: 1.4, ease: [0.16, 1, 0.3, 1], delay: 0.25 }}
       />
       <motion.div
         className="absolute inset-y-0 left-0 rounded-full blur-sm"
         style={{ background: color }}
         initial={{ width: '0%', opacity: 0 }}
-        animate={inView ? { width: `${value}%`, opacity: 0.4 } : { width: '0%', opacity: 0 }}
-        transition={{ duration: 1.5, ease: [0.16, 1, 0.3, 1], delay: 0.3 }}
+        animate={inView ? { width: `${value}%`, opacity: 0.45 } : { width: '0%', opacity: 0 }}
+        transition={{ duration: 1.4, ease: [0.16, 1, 0.3, 1], delay: 0.25 }}
       />
-      <div className="absolute inset-y-0 left-[33%] w-px bg-black/35" />
-      <div className="absolute inset-y-0 left-[66%] w-px bg-black/35" />
     </div>
   );
 }
@@ -97,52 +95,80 @@ export default function LearningPathsPreview() {
     const ctx = gsap.context(() => {
       ScrollTrigger.create({
         trigger: sectionRef.current,
-        start: 'top 70%',
+        start: 'top 72%',
         once: true,
         onEnter: () => setInView(true),
       });
-      gsap.fromTo('.lp-card', { y: 60, opacity: 0, rotateY: 8 }, {
-        y: 0, opacity: 1, rotateY: 0, duration: 0.8, stagger: 0.1, ease: 'power3.out',
-        scrollTrigger: { trigger: '.lp-card', start: 'top 85%', once: true },
-      });
+      gsap.fromTo(
+        '.lp-track',
+        { y: 28, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.65,
+          stagger: 0.08,
+          ease: 'power3.out',
+          scrollTrigger: { trigger: '.lp-track', start: 'top 86%', once: true },
+        },
+      );
     }, sectionRef.current);
     return () => ctx.revert();
   }, []);
 
   return (
-    <section ref={sectionRef} data-motion-skip className="relative py-6 sm:py-8 lg:py-10">
+    <section ref={sectionRef} data-motion-skip className="relative py-14 sm:py-18 lg:py-22">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/[0.06] to-transparent" />
       <div className="pointer-events-none absolute inset-0 -z-10 bg-[#02050b]" />
 
       <div className="section-shell">
-        {/* Header */}
+        {/* Split Editorial Header */}
         <motion.div
-          className="lp-heading mx-auto mb-16 max-w-6xl text-center"
+          className="lp-heading mb-10 flex flex-col justify-between gap-6 lg:mb-12 lg:flex-row lg:items-end"
           initial={{ opacity: 0, y: 24, filter: 'blur(8px)' }}
           whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
           viewport={{ once: true, margin: '-10% 0px' }}
           transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
         >
-          <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-[#6fa7ff]/35 bg-[#08142a]/75 px-4 py-2 shadow-[0_0_36px_rgba(79,141,253,0.16)] backdrop-blur-xl">
-            <BookOpen className="h-3.5 w-3.5 text-[#6fa7ff]" />
-            <span className="text-xs font-black uppercase tracking-normal text-[#b7d5ff]">Learning Paths</span>
+          <div className="max-w-2xl">
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#6fa7ff]/30 bg-[#08142a]/60 px-3.5 py-1.5 shadow-[0_0_24px_rgba(79,141,253,0.12)]">
+              <BookOpen className="h-3.5 w-3.5 text-[#6fa7ff]" />
+              <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#b7d5ff]">Learning Paths</span>
+            </div>
+            <h2 className="text-[clamp(1.9rem,3.6vw,3.15rem)] font-black leading-[1.08] tracking-tight text-white">
+              No sloppy typing.{' '}
+              <span className="bg-gradient-to-r from-[#6fa7ff] via-[#38bdf8] to-[#2dd4bf] bg-clip-text text-transparent">
+                Pick your route
+              </span>{' '}
+              and move cleaner.
+            </h2>
           </div>
-          <h2 className="mx-auto max-w-6xl text-[clamp(2.75rem,8.6vw,7.35rem)] font-black uppercase leading-[0.86] tracking-normal text-white">
-            <span className="block">No sloppy typing.</span>
-            <span className="block">Pick your</span>
-            <span className="block py-[0.08em]">
-              <span className="route-pop relative mx-1 inline-block -rotate-1 rounded-[0.22em] px-[0.16em] pb-[0.02em] text-[#02050b]">
-                route
-              </span>
-            </span>
-            <span className="block mt-[0.03em]">and move cleaner.</span>
-          </h2>
-          <p className="mx-auto mt-7 max-w-3xl text-sm font-bold uppercase leading-7 tracking-normal text-[#98a7c7] sm:text-base">
-            Fundamentals first. Precision locked. Speed follows when your hands stop guessing.
-          </p>
+
+          <div className="flex max-w-md flex-col items-start gap-4 lg:items-end lg:text-right">
+            <p className="text-sm leading-relaxed text-[#98a7c7]">
+              Fundamentals first. Precision locked. Speed follows naturally when your hands stop guessing.
+            </p>
+            <Link
+              href="/learn"
+              className="group inline-flex items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.04] px-4 py-2 text-xs font-bold uppercase tracking-[0.14em] text-[#cbd5e1] transition-all hover:border-[#6fa7ff]/40 hover:bg-[#6fa7ff]/10 hover:text-white"
+            >
+              View all paths
+              <ArrowRight className="h-3.5 w-3.5 text-[#6fa7ff] transition-transform group-hover:translate-x-0.5" />
+            </Link>
+          </div>
         </motion.div>
 
-        {/* Cards */}
-        <div className="grid gap-5 lg:grid-cols-2">
+        {/* Borderless 2x2 hairline matrix */}
+        <div className="relative grid border-y border-white/[0.07] lg:grid-cols-2">
+          {/* Center cross hairlines on desktop */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-6 left-1/2 hidden w-px -translate-x-1/2 bg-gradient-to-b from-transparent via-white/[0.1] to-transparent lg:block"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-1/2 hidden h-px -translate-y-1/2 bg-gradient-to-r from-transparent via-white/[0.08] to-transparent lg:block"
+          />
+
           {learningPaths.map((path, index) => {
             const Icon = path.icon;
             const isActive = activeIndex === index;
@@ -150,156 +176,81 @@ export default function LearningPathsPreview() {
             return (
               <motion.div
                 key={path.title}
-                className="lp-card"
+                className="lp-track relative border-b border-white/[0.06] last:border-b-0 lg:border-b-0"
                 style={{ opacity: 0 }}
                 onMouseEnter={() => setActiveIndex(index)}
               >
-                <Link href={path.href} className="group relative block h-full">
-                  <motion.div
-                    className="relative flex min-h-[320px] h-full flex-col overflow-hidden rounded-[1.35rem] border border-white/[0.07] p-6 transition-colors duration-500 sm:p-7"
-                    whileHover={{ y: -6, scale: 1.01 }}
-                    transition={{ type: 'spring', stiffness: 400, damping: 25 }}
+                <Link
+                  href={path.href}
+                  className="group relative flex h-full flex-col px-2 py-7 hover:![transform:none] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 sm:px-6 sm:py-8 lg:px-8 lg:py-9"
+                >
+                  {/* Soft ambient radial wash fading seamlessly into #02050b */}
+                  <div
+                    className="pointer-events-none absolute inset-0 -z-10 transition-opacity duration-500"
                     style={{
-                      background: isActive
-                        ? `radial-gradient(circle at 12% 0%, ${path.color}2e, transparent 34%), linear-gradient(135deg, rgba(12,18,31,0.98), rgba(3,7,14,0.98) 58%, rgba(2,5,11,0.98))`
-                        : `radial-gradient(circle at 12% 0%, ${path.color}14, transparent 30%), linear-gradient(135deg, rgba(7,12,22,0.92), rgba(2,5,11,0.98))`,
-                      boxShadow: isActive
-                        ? `0 30px 90px -54px ${path.color}, inset 0 1px 0 rgba(255,255,255,0.08)`
-                        : 'inset 0 1px 0 rgba(255,255,255,0.04)',
+                      opacity: isActive ? 1 : 0,
+                      background: `radial-gradient(ellipse 68% 60% at 18% 20%, ${path.color}16, transparent 74%)`,
                     }}
-                    animate={{ borderColor: isActive ? `${path.color}55` : 'rgba(255,255,255,0.07)' }}
-                  >
-                    <div
-                      className="pointer-events-none absolute -right-20 -top-24 h-56 w-56 rounded-full opacity-40 blur-3xl transition-opacity duration-500 group-hover:opacity-70"
-                      style={{ backgroundColor: path.color }}
-                    />
-                    <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(180deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:42px_42px] opacity-[0.08]" />
-                    <motion.div
-                      className="absolute inset-x-0 top-0 h-px"
-                      style={{ background: `linear-gradient(90deg, transparent, ${path.color}, transparent)` }}
-                      animate={{ opacity: isActive ? 0.9 : 0.35 }}
-                      transition={{ duration: 0.4 }}
-                    />
+                  />
 
-                    <div className="relative flex items-start justify-between gap-4">
-                      <div className="flex items-center gap-4">
-                        <motion.div
-                          className="grid h-12 w-12 place-items-center rounded-2xl border border-white/[0.09] bg-white/[0.04] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
-                          animate={isActive ? { scale: 1.05, rotate: -3 } : { scale: 1, rotate: 0 }}
-                          transition={{ type: 'spring', stiffness: 300 }}
-                          style={{ color: path.color }}
-                        >
-                          <Icon className="h-5 w-5" />
-                        </motion.div>
-                        <div>
-                          <span className="block text-[10px] font-black uppercase tracking-[0.28em] text-white/35">
-                            Track {path.stage}
-                          </span>
-                          <span className="mt-1 block text-xs font-bold uppercase tracking-[0.2em]" style={{ color: path.color }}>
-                            {path.signal}
-                          </span>
-                        </div>
-                      </div>
-                      <span className="rounded-full border border-white/[0.08] bg-white/[0.035] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">
-                        {path.lessons}
+                  {/* Subtle top hairline accent */}
+                  <div
+                    className="pointer-events-none absolute left-6 right-6 top-0 h-px transition-opacity duration-300"
+                    style={{
+                      opacity: isActive ? 0.7 : 0,
+                      background: `linear-gradient(90deg, transparent, ${path.color}, transparent)`,
+                    }}
+                  />
+
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                      <Icon className="h-5 w-5 transition-transform duration-300 group-hover:scale-110" style={{ color: path.color }} />
+                      <span className="text-[11px] font-black uppercase tracking-[0.24em] text-white/45">
+                        Track {path.stage}
+                      </span>
+                      <span className="text-white/20">·</span>
+                      <span className="text-[11px] font-bold uppercase tracking-[0.18em]" style={{ color: path.color }}>
+                        {path.signal}
                       </span>
                     </div>
+                    <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">
+                      {path.lessons}
+                    </span>
+                  </div>
 
-                    <div className="relative mt-9">
-                      <h3 className="text-2xl font-black tracking-normal text-white transition-colors duration-300 group-hover:text-white sm:text-3xl">
-                        {path.title}
-                      </h3>
-                      <p className="mt-3 max-w-xl text-sm leading-7 text-slate-400 sm:text-[15px]">
-                        {path.description}
-                      </p>
-                    </div>
+                  <div className="mt-5">
+                    <h3 className="text-2xl font-black tracking-normal text-white sm:text-[1.75rem]">
+                      {path.title}
+                    </h3>
+                    <p className="mt-2.5 max-w-lg text-sm leading-relaxed text-slate-400 transition-colors duration-300 group-hover:text-slate-300 sm:text-[15px]">
+                      {path.description}
+                    </p>
+                    <p className="mt-3 text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">
+                      {path.route}
+                    </p>
+                  </div>
 
-                    <div className="relative mt-6 flex flex-wrap items-center gap-2">
-                      {path.route.split(' / ').map((item) => (
-                        <span
-                          key={item}
-                          className="inline-flex items-center rounded-full border border-white/[0.07] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400"
-                        >
-                          {item}
-                        </span>
-                      ))}
-                    </div>
-
-                    <div className="relative mt-auto pt-8">
-                      <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.15em]">
-                        <span className="font-bold text-slate-500">{path.hint}</span>
-                        <motion.span
-                          className="font-black tabular-nums"
-                          style={{ color: path.color }}
-                          animate={inView ? { opacity: 1 } : { opacity: 0 }}
-                        >
+                  <div className="mt-auto pt-6">
+                    <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.15em]">
+                      <span className="font-bold text-slate-400">{path.hint}</span>
+                      <div className="flex items-center gap-4">
+                        <span className="font-black tabular-nums" style={{ color: path.color }}>
                           {path.progress}%
-                        </motion.span>
-                      </div>
-                      <AnimatedProgress value={path.progress} color={path.color} inView={inView} />
-                    </div>
-
-                    <div className="relative mt-6 flex items-center justify-between">
-                      <div className="flex items-center gap-1.5">
-                        {[0, 1, 2].map((dot) => (
-                          <span
-                            key={dot}
-                            className="h-1.5 w-1.5 rounded-full"
-                            style={{ backgroundColor: dot === 0 || path.progress > 50 + dot * 12 ? path.color : 'rgba(148,163,184,0.28)' }}
-                          />
-                        ))}
-                      </div>
-                      <div className="flex items-center gap-2 text-sm font-black uppercase tracking-[0.08em] text-slate-400 transition-colors duration-300 group-hover:text-white">
-                        Open path
-                        <span
-                          className="grid h-8 w-8 place-items-center rounded-full border border-white/[0.08] bg-white/[0.04] transition-transform duration-300 group-hover:translate-x-1"
-                          style={{ color: path.color }}
-                        >
-                          <ArrowRight className="h-4 w-4" />
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 font-black text-slate-300 transition-colors group-hover:text-white">
+                          Open path
+                          <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" style={{ color: path.color }} />
                         </span>
                       </div>
                     </div>
-                  </motion.div>
+                    <AnimatedProgress value={path.progress} color={path.color} inView={inView} />
+                  </div>
                 </Link>
               </motion.div>
             );
           })}
         </div>
-
-        {/* View all link */}
-        <motion.div
-          className="mt-10 text-center"
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true }}
-          transition={{ delay: 0.5 }}
-        >
-          <Link
-            href="/learn"
-            className="group inline-flex items-center gap-2 text-sm font-medium text-gray-500 transition-colors hover:text-accent-300"
-          >
-            View all learning paths
-            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-          </Link>
-        </motion.div>
       </div>
-      <style jsx>{`
-        .route-pop {
-          background:
-            radial-gradient(circle at 34% 28%, #dff4ff 0 8%, transparent 9%),
-            linear-gradient(180deg, #74d9ff 0%, #2fb9ff 48%, #008ce3 100%);
-          box-shadow:
-            0 0 0 0.07em #071526,
-            0 0 0 0.13em #7ce4ff,
-            0 0 0.28em #31c8ff,
-            0 0 0.55em rgba(49, 200, 255, 0.72),
-            inset 0 -0.08em 0 rgba(0, 29, 62, 0.42),
-            inset 0 0.06em 0 rgba(255, 255, 255, 0.8);
-          text-shadow:
-            0.035em 0.035em 0 rgba(255, 255, 255, 0.45),
-            -0.035em -0.02em 0 rgba(0, 55, 105, 0.28);
-        }
-      `}</style>
     </section>
   );
 }

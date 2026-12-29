@@ -71,7 +71,7 @@ export default function DictationPage() {
 
   return (
     <div className="min-h-screen bg-[#02050b] flex flex-col font-sans">
-      <div className="mx-auto max-w-3xl py-16 px-6 space-y-6 flex-1">
+      <div className="mx-auto max-w-3xl px-6 pb-16 pt-24 sm:pt-28 space-y-6 flex-1">
         <h1 className="text-3xl font-bold mb-4">Dictation Practice</h1>
         <p className="text-gray-300 max-w-prose">
           Speak into your microphone and see your words transcribed in real time. Use

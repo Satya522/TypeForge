@@ -1,17 +1,17 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { globalRateLimiter, authRateLimiter } from '@/lib/upstash';
+import { globalRateLimiter, authRateLimiter, isUpstashHealthy, markUpstashUnhealthy } from '@/lib/upstash';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { getClientIp } from '@/lib/request-security';
 
 /* ══════════════════════════════════════════════════════════════════════════
- *  TypeForge Global Middleware — Production Security Layer
+ *  TypeForge Global Proxy — Production Security Layer
  *  Applies to ALL routes. Handles:
  *  1. Global Rate Limiting (Upstash Redis or in-memory fallback)
  *  2. Security Headers injection
  *  3. Bot/Abuse protection
  * ══════════════════════════════════════════════════════════════════════════ */
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const ip = getClientIp(request);
   const response = NextResponse.next();
@@ -27,13 +27,21 @@ export async function middleware(request: NextRequest) {
 
   // ═══ RATE LIMITING — API Routes ═══
   if (pathname.startsWith('/api')) {
-    const isAuthRoute = pathname.startsWith('/api/auth');
+    const isAuthMutation = request.method === 'POST' && pathname.startsWith('/api/auth');
 
-    // Strategy 1: Upstash Redis (distributed, production-grade)
-    if (globalRateLimiter) {
+    let handledByRedis = false;
+
+    // Strategy 1: Upstash Redis (distributed, production-grade) with fast circuit-breaker
+    if (globalRateLimiter && isUpstashHealthy()) {
       try {
-        const limiter = isAuthRoute ? (authRateLimiter ?? globalRateLimiter) : globalRateLimiter;
-        const { success, limit, remaining, reset } = await limiter.limit(ip);
+        const limiter = isAuthMutation ? (authRateLimiter ?? globalRateLimiter) : globalRateLimiter;
+        const { success, limit, remaining, reset } = await Promise.race([
+          limiter.limit(ip),
+          new Promise<never>((_, reject) =>
+            setTimeout(() => reject(new Error('Upstash timeout')), 800)
+          ),
+        ]);
+        handledByRedis = true;
 
         response.headers.set('X-RateLimit-Limit', limit.toString());
         response.headers.set('X-RateLimit-Remaining', remaining.toString());
@@ -54,15 +62,16 @@ export async function middleware(request: NextRequest) {
           );
         }
       } catch {
-        // Upstash failure — fall through to in-memory
+        // Trip circuit breaker for 60s and fall through to in-memory
+        markUpstashUnhealthy(60_000);
       }
     }
 
-    // Strategy 2: In-memory fallback (single-server, dev-friendly)
-    if (!globalRateLimiter) {
-      const windowMs = isAuthRoute ? 60_000 : 10_000;
-      const limit = isAuthRoute ? 5 : 20;
-      const result = checkRateLimit(`middleware:${ip}:${pathname}`, limit, windowMs);
+    // Strategy 2: In-memory fallback (single-server, dev-friendly, or Redis unreachable)
+    if (!handledByRedis) {
+      const windowMs = isAuthMutation ? 60_000 : 10_000;
+      const limit = isAuthMutation ? 10 : 30;
+      const result = checkRateLimit(`proxy:${ip}:${pathname}`, limit, windowMs);
 
       if (!result.ok) {
         return NextResponse.json(

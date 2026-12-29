@@ -4,6 +4,18 @@ import { withSentryConfig } from '@sentry/nextjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+const socketUrl = process.env.NEXT_PUBLIC_COMMUNITY_SOCKET_URL?.trim();
+const socketConnectSources = (() => {
+  if (!socketUrl) return [];
+  try {
+    const parsed = new URL(socketUrl);
+    const wsProtocol = parsed.protocol === 'https:' ? 'wss:' : 'ws:';
+    return [parsed.origin, `${wsProtocol}//${parsed.host}`];
+  } catch {
+    return [];
+  }
+})();
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -18,7 +30,7 @@ const nextConfig = {
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'X-Frame-Options', value: 'DENY' },
-          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(self), geolocation=()' },
           { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
           
           // ═══ HSTS — Force HTTPS in production ═══
@@ -30,10 +42,13 @@ const nextConfig = {
             value: [
               "default-src 'self'",
               "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://*.sentry.io https://va.vercel-scripts.com",
-              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-              "font-src 'self' https://fonts.gstatic.com data:",
+              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.cdnfonts.com https://cdn.jsdelivr.net",
+              "font-src 'self' https://fonts.gstatic.com https://fonts.cdnfonts.com https://cdn.jsdelivr.net data:",
               "img-src 'self' data: blob: https://avatars.githubusercontent.com https://lh3.googleusercontent.com https://images.pexels.com https://*.sentry.io",
-              "connect-src 'self' https://*.sentry.io https://*.ingest.sentry.io ws://localhost:3001 wss://*.typeforge.com https://accounts.google.com https://github.com",
+              [
+                "connect-src 'self' https://*.sentry.io https://*.ingest.sentry.io ws://localhost:3001 wss://*.typeforge.com https://accounts.google.com https://github.com",
+                ...socketConnectSources,
+              ].join(' '),
               "frame-ancestors 'none'",
               "base-uri 'self'",
               "form-action 'self'",

@@ -17,16 +17,23 @@ import {
   Sparkles,
   Trophy,
   User,
-  Users,
   Wrench,
   X,
   type LucideIcon,
   ArrowRight,
+  Clock,
 } from 'lucide-react';
 import { useState } from 'react';
 import BrandLogo from '@/components/BrandLogo';
 import { cn } from '@/lib/utils';
-import { browseAllSectionsLink, browseColumns, isNavPathActive, primaryNavLinks, userNavLinks } from './nav-data';
+import {
+  browseAllSectionsLink,
+  browseColumns,
+  isNavPathActive,
+  primaryNavLinks,
+  upcomingBrowseLinks,
+  userNavLinks,
+} from './nav-data';
 
 type MobileNavDrawerProps = {
   onClose: () => void;
@@ -39,7 +46,6 @@ type MobileNavDrawerProps = {
 
 const primaryIconMap: Record<string, LucideIcon> = {
   Analytics: BarChart3,
-  Community: Users,
   Games: Gamepad2,
   Learn: BookOpen,
   Practice: Keyboard,
@@ -48,44 +54,32 @@ const primaryIconMap: Record<string, LucideIcon> = {
 
 const browseIconMap: Record<string, LucideIcon> = {
   compete: Trophy,
-  studio: Sparkles,
-  train: Keyboard,
   tools: Wrench,
+  train: Keyboard,
+  upcoming: Clock,
 };
 
 const mobileCompeteColumn = browseColumns.find((column) => column.id === 'compete');
+const mobileToolsColumn = browseColumns.find((column) => column.id === 'tools');
 
 const mobileBrowseColumns = [
   {
     id: 'train',
-    title: 'Train',
+    title: 'Train & Practice',
     links: [
       { href: '/custom-practice', label: 'Custom Practice' },
       { href: '/code-practice', label: 'Code Practice' },
       { href: '/ai-practice', label: 'AI Practice' },
       { href: '/dictation', label: 'Dictation' },
-      { href: '/race', label: 'Race' },
+      { href: '/race', label: 'Live Race' },
     ],
   },
   ...(mobileCompeteColumn ? [mobileCompeteColumn] : []),
+  ...(mobileToolsColumn ? [mobileToolsColumn] : []),
   {
-    id: 'studio',
-    title: 'Studio',
-    links: [
-      { href: '/code-editor', label: 'Editor' },
-      { href: '/extension', label: 'Extension' },
-      { href: '/languages', label: 'Languages' },
-      { href: '/posture', label: 'Posture' },
-    ],
-  },
-  {
-    id: 'tools',
-    title: 'Tools',
-    links: [
-      { href: '/settings', label: 'Settings' },
-      { href: '/ar', label: 'AR Lab' },
-      { href: '/vr-lab', label: 'VR Lab' },
-    ],
+    id: 'upcoming',
+    title: 'Upcoming & Labs',
+    links: upcomingBrowseLinks,
   },
 ];
 
@@ -329,13 +323,23 @@ export default function MobileNavDrawer({
                                     href={link.href}
                                     onClick={onClose}
                                     className={cn(
-                                      'block rounded-lg px-3 py-2 text-[13px] font-medium transition-all duration-150',
+                                      'flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-[13px] font-medium transition-all duration-150',
                                       isNavPathActive(pathname, link.href)
                                         ? 'bg-gray-900 text-white'
                                         : 'text-gray-600 hover:bg-white hover:text-gray-900 hover:shadow-sm'
                                     )}
                                   >
-                                    {link.label}
+                                    <span>{link.label}</span>
+                                    {'status' in link && link.status === 'coming' && (
+                                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-800">
+                                        Coming Soon
+                                      </span>
+                                    )}
+                                    {'status' in link && link.status === 'beta' && (
+                                      <span className="rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-teal-800">
+                                        Beta
+                                      </span>
+                                    )}
                                   </Link>
                                 ))}
                               </div>

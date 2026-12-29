@@ -4,7 +4,7 @@ import { useRef, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Activity, ArrowRight, BarChart3, Flame, Gauge, LineChart, Target, TrendingUp } from 'lucide-react';
+import { Activity, ArrowRight, Flame, Gauge, LineChart, Target, TrendingUp } from 'lucide-react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
@@ -20,11 +20,11 @@ const trendData = [
   { day: 'Sun', wpm: 78, accuracy: 98 },
 ];
 
-const metricCards = [
-  { href: '/analytics', label: 'WPM', value: 78, suffix: '', detail: '+18% this week', signal: 'Speed lift', color: '#4f8dfd', icon: Gauge },
-  { href: '/analytics', label: 'Accuracy', value: 98, suffix: '%', detail: 'Target locked', signal: 'Clean hits', color: '#55f0a3', icon: Target },
-  { href: '/analytics', label: 'Consistency', value: 89, suffix: '%', detail: 'Stable rhythm', signal: 'Low wobble', color: '#a78bfa', icon: Activity },
-  { href: '/achievements', label: 'Streak', value: 14, suffix: '', detail: 'Days active', signal: 'Habit heat', color: '#ffd43b', icon: Flame },
+const metricItems = [
+  { href: '/analytics', label: 'WPM', value: 78, suffix: '', detail: '+18% this week', color: '#4f8dfd', icon: Gauge },
+  { href: '/analytics', label: 'Accuracy', value: 98, suffix: '%', detail: 'Target locked', color: '#55f0a3', icon: Target },
+  { href: '/analytics', label: 'Consistency', value: 89, suffix: '%', detail: 'Stable rhythm', color: '#a78bfa', icon: Activity },
+  { href: '/achievements', label: 'Streak', value: 14, suffix: '', detail: 'Days active', color: '#ffd43b', icon: Flame },
 ] as const;
 
 const insightItems = [
@@ -57,63 +57,30 @@ function useCounter(target: number, inView: boolean, duration = 1800) {
   return count;
 }
 
-function MetricCard({ metric, inView }: { metric: (typeof metricCards)[number]; inView: boolean }) {
+function MetricStat({ metric, inView }: { metric: (typeof metricItems)[number]; inView: boolean }) {
   const count = useCounter(metric.value, inView);
   const Icon = metric.icon;
 
   return (
     <Link
       href={metric.href}
-      className="group block h-full rounded-[1.35rem] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white/70"
+      className="group relative flex flex-col justify-between px-4 py-6 hover:![transform:none] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 sm:px-6"
     >
-      <motion.div
-        className="relative h-full overflow-hidden rounded-[1.35rem] border border-white/[0.075] p-5 sm:p-6"
-        whileHover={{ y: -6, scale: 1.015 }}
-        transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-        style={{
-          background: `radial-gradient(circle at 12% 0%, ${metric.color}24, transparent 34%), linear-gradient(135deg, rgba(8,13,24,0.96), rgba(2,5,11,0.98))`,
-          boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.055)',
-        }}
-      >
-        <div
-          className="pointer-events-none absolute -right-16 -top-16 h-36 w-36 rounded-full opacity-35 blur-3xl transition-opacity duration-500 group-hover:opacity-65"
-          style={{ backgroundColor: metric.color }}
-        />
-        <div className="relative flex items-start justify-between gap-4">
-          <div
-            className="grid h-11 w-11 place-items-center rounded-2xl border border-white/[0.09] bg-white/[0.04]"
-            style={{ color: metric.color }}
-          >
-            <Icon className="h-5 w-5" />
-          </div>
-          <span className="rounded-full border border-white/[0.08] bg-white/[0.035] px-3 py-1 text-[10px] font-black uppercase tracking-[0.18em] text-slate-500">
-            {metric.signal}
-          </span>
-        </div>
-
-        <div className="relative mt-6">
-          <div className="text-[clamp(2.5rem,5vw,4.25rem)] font-black leading-none tracking-normal tabular-nums text-white">
-            <span style={{ color: metric.color }}>{count}</span>{metric.suffix}
-          </div>
-          <div className="mt-2 text-xs font-black uppercase tracking-[0.24em] text-slate-500">{metric.label}</div>
-          <div className="mt-2 text-sm font-semibold text-slate-400">{metric.detail}</div>
-        </div>
-
-        <div className="relative mt-6 flex items-end gap-1.5">
-          {[34, 52, 44, 66, 58, 78].map((height, index) => (
-            <motion.span
-              key={`${metric.label}-${height}-${index}`}
-              className="w-full rounded-t-md bg-white/[0.08]"
-              initial={{ height: 10 }}
-              animate={inView ? { height } : { height: 10 }}
-              transition={{ duration: 0.7, delay: index * 0.07 }}
-              style={{
-                background: index > 2 ? `linear-gradient(180deg, ${metric.color}, ${metric.color}55)` : undefined,
-              }}
-            />
-          ))}
-        </div>
-      </motion.div>
+      <div
+        className="pointer-events-none absolute inset-x-4 top-0 h-px opacity-0 transition-opacity duration-300 group-hover:opacity-80"
+        style={{ background: `linear-gradient(90deg, transparent, ${metric.color}, transparent)` }}
+      />
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-black uppercase tracking-[0.2em] text-slate-400">{metric.label}</span>
+        <Icon className="h-4 w-4 transition-transform duration-300 group-hover:scale-110" style={{ color: metric.color }} />
+      </div>
+      <div className="mt-4 text-[clamp(2.25rem,4.2vw,3.6rem)] font-black leading-none tabular-nums text-white">
+        <span style={{ color: metric.color }}>{count}</span>
+        {metric.suffix}
+      </div>
+      <p className="mt-2 text-xs font-semibold text-slate-400 transition-colors group-hover:text-slate-300">
+        {metric.detail}
+      </p>
     </Link>
   );
 }
@@ -121,13 +88,14 @@ function MetricCard({ metric, inView }: { metric: (typeof metricCards)[number]; 
 export default function AnalyticsShowcase() {
   const sectionRef = useRef<HTMLElement>(null);
   const [inView, setInView] = useState(false);
+  const [chartView, setChartView] = useState<'both' | 'wpm' | 'accuracy'>('both');
 
   useEffect(() => {
     if (!sectionRef.current) return;
     const ctx = gsap.context(() => {
       ScrollTrigger.create({
         trigger: sectionRef.current,
-        start: 'top 70%',
+        start: 'top 72%',
         once: true,
         onEnter: () => setInView(true),
       });
@@ -136,76 +104,89 @@ export default function AnalyticsShowcase() {
   }, []);
 
   return (
-    <section ref={sectionRef} data-motion-skip className="relative py-6 sm:py-8 lg:py-10">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/[0.05] to-transparent" />
+    <section ref={sectionRef} data-motion-skip className="relative py-14 sm:py-18 lg:py-22">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/[0.06] to-transparent" />
       <div className="pointer-events-none absolute inset-0 -z-10 bg-[#02050b]" />
 
       <div className="section-shell">
         <motion.div
-          className="analytics-heading mx-auto mb-16 max-w-6xl text-center"
+          className="analytics-heading mb-10 flex flex-col justify-between gap-6 lg:mb-12 lg:flex-row lg:items-end"
           initial={{ opacity: 0, y: 24, filter: 'blur(8px)' }}
           whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
           viewport={{ once: true, margin: '-10% 0px' }}
           transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
         >
-          <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-[#55f0a3]/35 bg-[#071b15]/75 px-4 py-2 shadow-[0_0_36px_rgba(85,240,163,0.14)] backdrop-blur-xl">
-            <LineChart className="h-3.5 w-3.5 text-[#55f0a3]" />
-            <span className="text-xs font-black uppercase tracking-normal text-[#bcfbd6]">Analytics</span>
+          <div className="max-w-2xl">
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#55f0a3]/30 bg-[#071b15]/60 px-3.5 py-1.5 shadow-[0_0_24px_rgba(85,240,163,0.12)]">
+              <LineChart className="h-3.5 w-3.5 text-[#55f0a3]" />
+              <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#bcfbd6]">Analytics</span>
+            </div>
+            <h2 className="text-[clamp(1.9rem,3.6vw,3.15rem)] font-black leading-[1.08] tracking-tight text-white">
+              Read the{' '}
+              <span className="bg-gradient-to-r from-[#55f0a3] via-[#2dd4bf] to-[#4f8dfd] bg-clip-text text-transparent">
+                signals,
+              </span>{' '}
+              fix the drift.
+            </h2>
           </div>
-          <h2 className="mx-auto max-w-6xl text-[clamp(2.65rem,8.2vw,7rem)] font-black uppercase leading-[0.88] tracking-normal text-white">
-            <span className="block">Read the</span>
-            <span className="block py-[0.08em]">
-              <span className="analytics-pop relative mx-1 inline-block -rotate-1 rounded-[0.22em] px-[0.16em] pb-[0.02em] text-[#02120b]">
-                signals
-              </span>
-            </span>
-            <span className="block">fix the drift.</span>
-          </h2>
-          <p className="mx-auto mt-7 max-w-3xl text-sm font-bold uppercase leading-7 tracking-normal text-[#9fb1c8] sm:text-base">
-            Pace, precision, consistency, and weak zones turn into a clean training command center.
+
+          <p className="max-w-md text-sm leading-relaxed text-[#9fb1c8] lg:text-right">
+            Pace, precision, consistency, and weak zones unified into a single open telemetry strip.
           </p>
         </motion.div>
 
-        <div className="mb-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {metricCards.map((metric) => (
-            <MetricCard key={metric.label} metric={metric} inView={inView} />
+        {/* Borderless 4-column telemetry row */}
+        <div className="grid grid-cols-2 divide-x divide-y divide-white/[0.06] border-y border-white/[0.07] sm:divide-y-0 lg:grid-cols-4">
+          {metricItems.map((metric) => (
+            <MetricStat key={metric.label} metric={metric} inView={inView} />
           ))}
         </div>
 
+        {/* Borderless split command chart + coach readout */}
         <motion.div
-          className="analytics-chart grid gap-5 lg:grid-cols-[1.35fr_0.65fr]"
-          initial={{ opacity: 0, y: 42, scale: 0.98 }}
-          whileInView={{ opacity: 1, y: 0, scale: 1 }}
+          className="analytics-chart mt-10 grid items-stretch gap-8 lg:mt-12 lg:grid-cols-[minmax(0,1.4fr)_1px_minmax(0,0.75fr)] lg:gap-10"
+          initial={{ opacity: 0, y: 28 }}
+          whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-8% 0px' }}
-          transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
         >
-          <div
-            className="relative overflow-hidden rounded-[1.35rem] border border-white/[0.075] p-5 sm:p-6"
-            style={{
-              background: 'radial-gradient(circle at 16% 0%, rgba(79,141,253,0.18), transparent 34%), linear-gradient(135deg, rgba(7,16,29,0.92) 0%, rgba(2,4,10,0.96) 100%)',
-              backdropFilter: 'blur(20px)',
-              boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.06)',
-            }}
-          >
-            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent-300/25 to-transparent" />
-            <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(180deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:44px_44px] opacity-[0.08]" />
+          {/* Left: Open Chart Canvas */}
+          <div className="relative flex flex-col">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_70%_60%_at_30%_25%,rgba(79,141,253,0.12),transparent_72%)]"
+            />
 
-            <div className="relative mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-lg font-black text-white">Weekly command graph</p>
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Speed + precision overview</p>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="flex items-center gap-1.5 rounded-full border border-[#55f0a3]/20 bg-[#55f0a3]/[0.07] px-3 py-1.5">
-                  <TrendingUp className="h-3.5 w-3.5 text-[#55f0a3]" />
-                  <span className="text-[11px] font-black uppercase tracking-[0.12em] text-[#bcfbd6]">7-day upward trend</span>
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="inline-flex items-center rounded-full border border-white/[0.08] bg-white/[0.03] p-0.5">
+                  {(['both', 'wpm', 'accuracy'] as const).map((view) => (
+                    <button
+                      key={view}
+                      type="button"
+                      onClick={() => setChartView(view)}
+                      className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.12em] transition-colors ${
+                        chartView === view ? 'bg-white/[0.12] text-white' : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      {view === 'both' ? 'All' : view === 'wpm' ? 'WPM' : 'Acc'}
+                    </button>
+                  ))}
                 </div>
+                <span className="hidden items-center gap-1.5 text-[11px] font-black uppercase tracking-[0.12em] text-[#55f0a3] sm:inline-flex">
+                  <TrendingUp className="h-3.5 w-3.5" />
+                  7d upward
+                </span>
                 <Link
                   href="/analytics"
-                  className="group inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.035] px-3 py-1.5 text-[11px] font-black uppercase tracking-[0.12em] text-slate-400 transition-colors hover:border-[#55f0a3]/30 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#55f0a3]/80"
+                  className="group inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-[0.12em] text-slate-300 transition-colors hover:text-white"
                 >
                   Open analytics
-                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                  <ArrowRight className="h-3.5 w-3.5 text-[#55f0a3] transition-transform group-hover:translate-x-0.5" />
                 </Link>
               </div>
             </div>
@@ -215,148 +196,132 @@ export default function AnalyticsShowcase() {
                 <AreaChart data={trendData} margin={{ top: 10, right: 10, bottom: 0, left: -20 }}>
                   <defs>
                     <linearGradient id="analytics-wpm-gradient" x1="0" x2="0" y1="0" y2="1">
-                      <stop offset="0%" stopColor="#4f8dfd" stopOpacity={0.3} />
+                      <stop offset="0%" stopColor="#4f8dfd" stopOpacity={0.28} />
                       <stop offset="100%" stopColor="#4f8dfd" stopOpacity={0} />
                     </linearGradient>
                     <linearGradient id="analytics-accuracy-gradient" x1="0" x2="0" y1="0" y2="1">
-                      <stop offset="0%" stopColor="#55f0a3" stopOpacity={0.22} />
+                      <stop offset="0%" stopColor="#55f0a3" stopOpacity={0.2} />
                       <stop offset="100%" stopColor="#55f0a3" stopOpacity={0} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.03)" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.035)" />
                   <XAxis dataKey="day" stroke="#4b5563" tickMargin={10} fontSize={12} />
                   <YAxis stroke="#4b5563" tickMargin={8} width={30} domain={[45, 100]} fontSize={12} />
                   <Tooltip
                     contentStyle={{
                       backgroundColor: 'rgba(2,4,10,0.95)',
-                      border: '1px solid rgba(79,141,253,0.15)',
+                      border: '1px solid rgba(79,141,253,0.18)',
                       borderRadius: '12px',
                       backdropFilter: 'blur(20px)',
                     }}
                     labelStyle={{ color: '#dfe9ff' }}
                     itemStyle={{ color: '#f3f4f6' }}
                   />
-                  <Area
-                    type="monotone"
-                    dataKey="wpm"
-                    stroke="#4f8dfd"
-                    strokeWidth={2.5}
-                    fill="url(#analytics-wpm-gradient)"
-                    activeDot={{
-                      r: 5,
-                      fill: '#4f8dfd',
-                      stroke: '#02040a',
-                      strokeWidth: 2,
-                      style: { filter: 'drop-shadow(0 0 6px rgba(79,141,253,0.5))' },
-                    }}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="accuracy"
-                    stroke="#55f0a3"
-                    strokeWidth={2}
-                    fill="url(#analytics-accuracy-gradient)"
-                    activeDot={{
-                      r: 4,
-                      fill: '#55f0a3',
-                      stroke: '#02040a',
-                      strokeWidth: 2,
-                    }}
-                  />
+                  {(chartView === 'both' || chartView === 'wpm') && (
+                    <Area
+                      type="monotone"
+                      dataKey="wpm"
+                      stroke="#4f8dfd"
+                      strokeWidth={2.5}
+                      fill="url(#analytics-wpm-gradient)"
+                      activeDot={{
+                        r: 5,
+                        fill: '#4f8dfd',
+                        stroke: '#02040a',
+                        strokeWidth: 2,
+                      }}
+                    />
+                  )}
+                  {(chartView === 'both' || chartView === 'accuracy') && (
+                    <Area
+                      type="monotone"
+                      dataKey="accuracy"
+                      stroke="#55f0a3"
+                      strokeWidth={2}
+                      fill="url(#analytics-accuracy-gradient)"
+                      activeDot={{
+                        r: 4,
+                        fill: '#55f0a3',
+                        stroke: '#02040a',
+                        strokeWidth: 2,
+                      }}
+                    />
+                  )}
                 </AreaChart>
               </ResponsiveContainer>
             </div>
 
-            <div className="relative mt-5 grid gap-3 sm:grid-cols-3">
+            <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-white/[0.06] pt-4 text-xs">
               {chartSignals.map((item, index) => (
                 <Link
                   key={item.label}
                   href={item.href}
-                  className="group rounded-2xl border border-white/[0.07] bg-white/[0.035] px-4 py-3 transition-colors duration-300 hover:border-[#55f0a3]/25 hover:bg-white/[0.055] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#55f0a3]/80"
+                  className="inline-flex items-center gap-2 text-slate-400 transition-colors hover:text-white"
                 >
-                  <span className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500">Signal 0{index + 1}</span>
-                  <p className="mt-1 text-sm font-bold text-slate-300 transition-colors group-hover:text-white">{item.label}</p>
+                  <span className="text-[10px] font-black uppercase tracking-[0.18em] text-[#55f0a3]">0{index + 1}</span>
+                  <span className="font-semibold">{item.label}</span>
                 </Link>
               ))}
             </div>
           </div>
 
+          {/* Center vertical divider */}
           <div
-            className="relative overflow-hidden rounded-[1.35rem] border border-white/[0.075] p-5 sm:p-6"
-            style={{
-              background: 'radial-gradient(circle at 80% 0%, rgba(255,95,162,0.16), transparent 34%), linear-gradient(135deg, rgba(10,13,22,0.96), rgba(2,5,11,0.98))',
-              boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.055)',
-            }}
-          >
-            <div className="pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full bg-[#ff5fa2]/30 blur-3xl" />
-            <div className="relative flex items-center justify-between gap-4">
-              <div>
+            aria-hidden="true"
+            className="hidden w-px bg-gradient-to-b from-transparent via-white/[0.12] to-transparent lg:block"
+          />
+
+          {/* Right: Borderless Coach Readout */}
+          <div className="flex flex-col justify-between">
+            <div>
+              <div className="mb-4">
                 <p className="text-lg font-black text-white">Coach readout</p>
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">Next best move</p>
               </div>
-              <div className="grid h-11 w-11 place-items-center rounded-2xl border border-white/[0.09] bg-white/[0.04] text-[#ff5fa2]">
-                <BarChart3 className="h-5 w-5" />
-              </div>
-            </div>
 
-            <div className="relative mt-6 space-y-3">
-              {insightItems.map((item) => (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  className="group block rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70"
-                >
-                  <motion.div
-                    className="rounded-2xl border border-white/[0.07] bg-white/[0.035] p-4 transition-colors duration-300 group-hover:border-white/[0.14] group-hover:bg-white/[0.055]"
-                    whileHover={{ y: -3, scale: 1.03 }}
-                    transition={{ type: 'spring', stiffness: 400, damping: 25 }}
+              <div className="divide-y divide-white/[0.06]">
+                {insightItems.map((item) => (
+                  <Link
+                    key={item.label}
+                    href={item.href}
+                    className="group relative flex items-start justify-between gap-4 py-4 pl-4 transition-colors hover:![transform:none]"
                   >
-                    <div className="flex items-center justify-between gap-3">
+                    <span
+                      className="absolute left-0 top-4 bottom-4 w-[2px] rounded-full opacity-75 transition-opacity group-hover:opacity-100"
+                      style={{ backgroundColor: item.color }}
+                    />
+                    <div>
                       <span className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500">{item.label}</span>
-                      <span className="h-2 w-2 rounded-full" style={{ backgroundColor: item.color }} />
+                      <p className="mt-1 text-base font-black text-white transition-colors group-hover:text-white">{item.value}</p>
+                      <p className="mt-0.5 text-sm text-slate-400 transition-colors group-hover:text-slate-300">{item.detail}</p>
                     </div>
-                    <p className="mt-2 text-base font-black text-white">{item.value}</p>
-                    <p className="mt-1 text-sm leading-6 text-slate-500">{item.detail}</p>
-                  </motion.div>
-                </Link>
-              ))}
+                    <ArrowRight
+                      className="mt-2 h-4 w-4 shrink-0 opacity-40 transition-all group-hover:translate-x-1 group-hover:opacity-100"
+                      style={{ color: item.color }}
+                    />
+                  </Link>
+                ))}
+              </div>
             </div>
 
             <Link
               href="/practice/punctuation"
-              className="group relative mt-6 block rounded-2xl border border-[#55f0a3]/15 bg-[#55f0a3]/[0.05] p-4 transition-colors duration-300 hover:border-[#55f0a3]/30 hover:bg-[#55f0a3]/[0.075] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#55f0a3]/80"
+              className="group mt-6 block border-t border-[#55f0a3]/25 pt-4 transition-colors hover:![transform:none]"
             >
-              <div className="flex items-center justify-between gap-3 text-[11px] font-black uppercase tracking-[0.18em] text-[#bcfbd6]">
+              <div className="flex items-center justify-between gap-3 text-[11px] font-black uppercase tracking-[0.18em] text-[#55f0a3]">
                 <span className="inline-flex items-center gap-2">
-                  <Target className="h-4 w-4 text-[#55f0a3]" />
+                  <Target className="h-4 w-4" />
                   Precision plan
                 </span>
                 <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
               </div>
-              <p className="mt-3 text-sm leading-6 text-slate-400">
+              <p className="mt-2 text-sm leading-6 text-slate-400 transition-colors group-hover:text-slate-200">
                 Run two punctuation drills, then one speed sprint. Keep errors under three before raising pace.
               </p>
             </Link>
           </div>
         </motion.div>
       </div>
-      <style jsx>{`
-        .analytics-pop {
-          background:
-            radial-gradient(circle at 32% 26%, #eafff1 0 8%, transparent 9%),
-            linear-gradient(180deg, #9cffc8 0%, #55f0a3 48%, #12b76a 100%);
-          box-shadow:
-            0 0 0 0.07em #03150c,
-            0 0 0 0.13em #b8ffd4,
-            0 0 0.28em #55f0a3,
-            0 0 0.55em rgba(85, 240, 163, 0.6),
-            inset 0 -0.08em 0 rgba(0, 70, 38, 0.42),
-            inset 0 0.06em 0 rgba(255, 255, 255, 0.82);
-          text-shadow:
-            0.035em 0.035em 0 rgba(255, 255, 255, 0.44),
-            -0.035em -0.02em 0 rgba(0, 79, 45, 0.28);
-        }
-      `}</style>
     </section>
   );
 }

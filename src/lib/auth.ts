@@ -175,21 +175,6 @@ export const authOptions: NextAuthOptions = {
           },
         });
         if (!user || !user.hashedPassword) {
-          const socialAccount = await prisma.user.findFirst({
-            where: {
-              email: {
-                equals: email,
-                mode: 'insensitive',
-              },
-              hashedPassword: null,
-            },
-            select: { id: true },
-          });
-
-          if (socialAccount) {
-            throw new Error('Use Google or GitHub sign-in for this account.');
-          }
-
           throw new Error('Invalid credentials');
         }
         if (user.isBanned) {

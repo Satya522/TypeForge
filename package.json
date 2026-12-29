@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "next dev --webpack",
     "dev:turbo": "next dev",
-    "build": "next build --webpack",
+    "build": "prisma generate && next build --webpack",
     "typecheck": "tsc --noEmit",
     "relay": "node server.js",
     "start": "next start",

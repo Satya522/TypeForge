@@ -11,11 +11,21 @@ const isUpstashConfigured = Boolean(
   process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
 );
 
-// Create Redis client (only if configured)
+// Circuit breaker so an unreachable Redis endpoint never adds multi-second latency per request
+let upstashDisabledUntil = 0;
+export function isUpstashHealthy() {
+  return isUpstashConfigured && Date.now() >= upstashDisabledUntil;
+}
+export function markUpstashUnhealthy(cooldownMs = 60_000) {
+  upstashDisabledUntil = Date.now() + cooldownMs;
+}
+
+// Create Redis client (only if configured) with zero retries to prevent 4s+ hangs
 export const redis = isUpstashConfigured
   ? new Redis({
       url: process.env.UPSTASH_REDIS_REST_URL!,
       token: process.env.UPSTASH_REDIS_REST_TOKEN!,
+      retry: false,
     })
   : null;
 

@@ -265,7 +265,7 @@ function FloatingDoodles({ reduced }: { reduced: boolean }) {
         };
 
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
       <motion.span
         {...float(0.2, 8)}
         className="absolute left-4 top-2 sm:left-8 lg:left-16 hidden rotate-[-6deg] rounded-md border border-[#4f8cff]/50 bg-[#4f8cff]/14 px-2.5 py-1 font-mono text-[0.62rem] font-black uppercase tracking-[0.16em] text-[#b9d3ff] shadow-[0_8px_24px_rgba(79,140,255,0.16)] sm:inline-flex"
@@ -312,7 +312,7 @@ export default function KineticHeadline() {
   const yScale = reduced ? 0 : isCompact ? 0.55 : 1;
 
   return (
-    <div className="relative mx-auto w-full max-w-[1180px] overflow-hidden px-4 sm:px-6 lg:px-8 py-4">
+    <div className="relative mx-auto w-full max-w-[1180px] px-4 py-4 sm:px-6 lg:px-8">
       <div className="relative mx-auto w-full">
         <FloatingDoodles reduced={reduced} />
         <motion.h1
@@ -321,7 +321,7 @@ export default function KineticHeadline() {
           variants={containerVariants}
           initial={reduced ? 'visible' : 'hidden'}
           animate="visible"
-          className="relative z-10 mx-auto max-w-full select-none text-center text-[clamp(2.35rem,12vw,4.5rem)] font-black leading-[0.9] tracking-normal text-[#f7f7f2] sm:text-[clamp(4rem,8vw,8.25rem)] sm:leading-[0.84]"
+          className="relative z-10 mx-auto max-w-full select-none text-center text-[clamp(2rem,9vw,3.15rem)] font-black leading-[0.94] tracking-normal text-[#f7f7f2] sm:text-[clamp(2.85rem,5.4vw,5.15rem)] sm:leading-[0.9]"
           style={{
             fontFamily: "var(--font-kinetic-display), var(--user-font-family, 'Inter'), ui-sans-serif, system-ui, sans-serif",
             textWrap: 'balance',

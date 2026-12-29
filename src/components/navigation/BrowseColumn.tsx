@@ -1,63 +1,135 @@
 "use client";
 
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
-import { Ref } from 'react';
-import { motion } from 'framer-motion';
+import { memo, Ref, type CSSProperties } from 'react';
 import { cn } from '@/lib/utils';
-import { BrowseColumnData, isNavPathActive } from './nav-data';
+import { BrowseColumnData, isNavPathActive, NavItem } from './nav-data';
+
+const KEYCAP_SHADOW =
+  '0 2px 4px -1px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.08), inset 0 -2px 0 rgba(0,0,0,0.6)';
 
 type BrowseColumnProps = {
   column: BrowseColumnData;
   firstLinkRef?: Ref<HTMLAnchorElement>;
+  onHoverItem: (item: NavItem) => void;
   onNavigate?: () => void;
   pathname: string;
 };
 
-export default function BrowseColumn({ column, firstLinkRef, onNavigate, pathname }: BrowseColumnProps) {
+const BrowseColumn = memo(function BrowseColumn({
+  column,
+  firstLinkRef,
+  onHoverItem,
+  onNavigate,
+  pathname,
+}: BrowseColumnProps) {
   return (
-    <div className="group/col rounded-xl border border-white/[0.06] bg-white/[0.03] p-3.5 transition-all duration-200 hover:border-white/[0.10] hover:bg-white/[0.05]">
-      <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.15em] text-[#9aa0a6]">{column.title}</p>
+    <div className="flex flex-col">
+      {/* Compact track header */}
+      <div className="mb-1.5 flex items-center justify-between border-b border-white/[0.06] pb-1.5">
+        <div className="flex items-center gap-1.5">
+          <span
+            className="text-[10px] font-bold tracking-[0.16em]"
+            style={{
+              fontFamily: 'var(--font-code), "JetBrains Mono", monospace',
+              color: column.accent,
+            }}
+          >
+            {column.code}
+          </span>
+          <span
+            className="text-[12.5px] font-bold tracking-tight text-white/95"
+            style={{ fontFamily: "'Google Sans', system-ui, sans-serif" }}
+          >
+            {column.title}
+          </span>
+        </div>
+        <span
+          aria-hidden="true"
+          className="h-[2px] w-6 rounded-full opacity-75"
+          style={{
+            background: `linear-gradient(90deg, ${column.accent}, transparent)`,
+          }}
+        />
+      </div>
+
+      {/* Tactile Keycap Rows (CSS hover for zero-lag response) */}
       <div className="space-y-0.5">
-        {column.links.map((link) => {
+        {column.links.map((link, linkIdx) => {
           const active = isNavPathActive(pathname, link.href);
 
           return (
             <Link
               key={link.href}
               href={link.href}
-              ref={firstLinkRef && column.links[0]?.href === link.href ? firstLinkRef : undefined}
+              ref={firstLinkRef && linkIdx === 0 ? firstLinkRef : undefined}
+              onMouseEnter={() => onHoverItem(link)}
+              onFocus={() => onHoverItem(link)}
               onClick={onNavigate}
+              style={{ '--track-accent': column.accent } as CSSProperties}
               className={cn(
-                'group flex items-start justify-between gap-2 rounded-lg px-2.5 py-2 transition-all duration-150 outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1a73e8]/40',
-                active
-                  ? 'bg-[#1a73e8] text-white'
-                  : 'text-[#e8eaed]/80 hover:bg-white/[0.06] hover:text-white'
+                'group flex items-center justify-between gap-2 rounded-lg px-2 py-1 transition-colors duration-100 outline-none focus-visible:ring-2 focus-visible:ring-[#4f8dfd]/50 hover:![transform:none]',
+                active ? 'bg-white/[0.07]' : 'hover:bg-white/[0.045]'
               )}
             >
-              <div className="min-w-0">
-                <p className="truncate text-[13px] font-medium">{link.label}</p>
-                {link.description && (
-                  <p className={cn(
-                    'mt-0.5 truncate text-[11px]',
-                    active ? 'text-white/70' : 'text-[#9aa0a6]'
-                  )}>{link.description}</p>
+              <div className="flex min-w-0 items-center gap-2">
+                <kbd
+                  className={cn(
+                    'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] border text-[10px] font-bold uppercase transition-colors duration-100 group-hover:translate-y-[1px] group-hover:border-white/30 group-hover:text-white',
+                    active ? 'text-white' : 'border-white/[0.1] bg-[#0c1322] text-slate-400'
+                  )}
+                  style={{
+                    fontFamily: 'var(--font-code), "JetBrains Mono", monospace',
+                    ...(active
+                      ? {
+                          background: `linear-gradient(180deg, ${column.accent}33, ${column.accent}14)`,
+                          borderColor: `${column.accent}88`,
+                          boxShadow: `0 0 12px ${column.accent}33`,
+                        }
+                      : { boxShadow: KEYCAP_SHADOW }),
+                  }}
+                >
+                  {link.keycap ?? '·'}
+                </kbd>
+
+                <span
+                  className={cn(
+                    'truncate text-[13px] font-medium tracking-[-0.01em] transition-colors duration-100',
+                    active ? 'font-semibold text-white' : 'text-slate-300 group-hover:text-white'
+                  )}
+                  style={{ fontFamily: "'Google Sans', system-ui, sans-serif" }}
+                >
+                  {link.label}
+                </span>
+
+                {link.status === 'beta' && (
+                  <span
+                    className="rounded border border-[#00d4b8]/35 bg-[#00d4b8]/10 px-1 py-[1px] text-[8.5px] font-bold uppercase tracking-[0.1em] text-[#5eead4]"
+                    style={{ fontFamily: 'var(--font-code), "JetBrains Mono", monospace' }}
+                  >
+                    Beta
+                  </span>
                 )}
               </div>
-              <motion.span
-                className="mt-0.5 shrink-0"
-                whileHover={{ x: 2 }}
-                transition={{ type: 'spring', stiffness: 500, damping: 25 }}
+
+              <span
+                className={cn(
+                  'shrink-0 text-[10px] transition-opacity duration-100',
+                  active ? 'opacity-90' : 'opacity-0 group-hover:opacity-80'
+                )}
+                style={{
+                  fontFamily: 'var(--font-code), "JetBrains Mono", monospace',
+                  color: column.accent,
+                }}
               >
-                <ArrowRight className={cn(
-                  'h-3.5 w-3.5 transition-colors duration-150',
-                  active ? 'text-white/70' : 'text-[#9aa0a6]/50 group-hover:text-[#9aa0a6]'
-                )} />
-              </motion.span>
+                →
+              </span>
             </Link>
           );
         })}
       </div>
     </div>
   );
-}
+});
+
+export default BrowseColumn;

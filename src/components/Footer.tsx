@@ -28,7 +28,7 @@ const footerColumns: { title: string; icon: React.ElementType; links: { href: st
     links: [
       { href: '/games', label: 'Games' },
       { href: '/story-mode', label: 'Story Mode' },
-      { href: '/community', label: 'Community' },
+      { href: '/leaderboard', label: 'Leaderboard' },
       { href: '/tournaments', label: 'Tournaments' },
     ],
   },

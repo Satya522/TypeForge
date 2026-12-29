@@ -14,7 +14,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/practice',
     '/leaderboard',
     '/games',
-    '/community',
     '/achievements',
     '/privacy',
     '/terms',

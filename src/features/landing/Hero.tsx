@@ -9,25 +9,34 @@ import KeyboardHeatmap from '@/components/ui/KeyboardHeatmap';
 import KineticHeadline from '@/components/hero/KineticHeadline';
 import AnimatedHeroSubtitle from '@/components/hero/AnimatedHeroSubtitle';
 
-/* ── Typing simulation text ── */
+/* ── Typing simulation text (7 crisp lines matched to keyboard height) ── */
 const typingLines = [
   "import { engine } from '@typeforge/core';",
   "const session = engine.init('practice');",
-  "",
   "session.on('keystroke', (event) => {",
-  "  const speed = keyboard.measure('wpm');",
-  "  if (speed > 90) unlock('advanced_mode');",
-  "  ",
-  "  focus.set('home-row', precision);",
-  "  streak.push({ day: 14, acc: 98 });",
-  "  ",
-  "  if (event.isCombo) {",
-  "    multiplier.increase(1.5);",
-  "  }",
+  "  const wpm = keyboard.measure('wpm');",
+  "  if (wpm > 90) unlock('mastery');",
+  "  focus.track('home-row', event.key);",
   "});",
-  "",
-  "session.start({ strict: true });"
 ];
+
+function mapCharToHeatmapKey(ch: string): string {
+  if (ch === ' ') return 'Space';
+  const shiftMap: Record<string, string> = {
+    '{': '[',
+    '}': ']',
+    '(': '9',
+    ')': '0',
+    ':': ';',
+    '>': '.',
+    '<': ',',
+    '_': '-',
+    '+': '=',
+    '"': "'",
+  };
+  if (shiftMap[ch]) return shiftMap[ch];
+  return ch.toLowerCase();
+}
 
 const floatingStats = [
   { href: '/analytics', icon: Zap, label: 'WPM', value: 92, suffix: '', color: 'text-[#58a6ff]', gradient: 'from-[#a5d6ff] to-[#388bfd]', glow: 'drop-shadow-[0_0_12px_rgba(88,166,255,0.45)]' },
@@ -65,7 +74,7 @@ const heroKeyboardDisplay = {
 const heroKeyboardDemoKeys = ['Q', 'W', 'E', 'R', 'T', 'Y', 'A', 'S', 'D', 'F', 'J', 'K', 'L', '1', '2', '3', '7', '8', '9'];
 
 function renderCodeLine(line: string) {
-  const tokens = line.split(/('(?:[^']*)'?|\bimport\b|\bfrom\b|\bconst\b|\bif\b|\bunlock\b|\bmeasure\b|\bset\b|\bpush\b|\binit\b|\bon\b|\bincrease\b|\bstart\b|\bkeyboard\b|\bfocus\b|\bstreak\b|\bspeed\b|\bday\b|\bacc\b|\bwpm\b|\bprecision\b|\badvanced_mode\b|\bengine\b|\bsession\b|\bevent\b|\bisCombo\b|\bmultiplier\b|\bstrict\b|\btrue\b|\d+(?:\.\d+)?)/g).filter(Boolean);
+  const tokens = line.split(/('(?:[^']*)'?|\bimport\b|\bfrom\b|\bconst\b|\bif\b|\bunlock\b|\bmeasure\b|\btrack\b|\bset\b|\bpush\b|\binit\b|\bon\b|\bincrease\b|\bstart\b|\bkeyboard\b|\bfocus\b|\bstreak\b|\bspeed\b|\bday\b|\bacc\b|\bwpm\b|\bkey\b|\bprecision\b|\badvanced_mode\b|\bengine\b|\bsession\b|\bevent\b|\bisCombo\b|\bmultiplier\b|\bstrict\b|\btrue\b|\d+(?:\.\d+)?)/g).filter(Boolean);
 
   return tokens.map((token, index) => {
     let color = 'text-[#64748b]';
@@ -80,13 +89,13 @@ function renderCodeLine(line: string) {
     } else if (token.startsWith("'")) {
       color = 'text-[#2dd4bf]';
       glow = 'drop-shadow-[0_0_8px_rgba(45,212,191,0.4)]';
-    } else if (['unlock', 'measure', 'set', 'push', 'init', 'on', 'increase', 'start'].includes(token)) {
+    } else if (['unlock', 'measure', 'track', 'set', 'push', 'init', 'on', 'increase', 'start'].includes(token)) {
       color = 'text-[#60a5fa]';
       glow = 'drop-shadow-[0_0_8px_rgba(96,165,250,0.4)]';
     } else if (['keyboard', 'focus', 'streak', 'engine', 'session', 'event', 'multiplier'].includes(token)) {
       color = 'text-[#e2e8f0]';
       glow = 'drop-shadow-[0_0_8px_rgba(226,232,240,0.3)]';
-    } else if (['speed', 'day', 'acc', 'wpm', 'precision', 'advanced_mode', 'isCombo', 'strict'].includes(token)) {
+    } else if (['speed', 'day', 'acc', 'wpm', 'key', 'precision', 'advanced_mode', 'isCombo', 'strict'].includes(token)) {
       color = 'text-[#94a3b8]';
     } else if (/^\d+(?:\.\d+)?$/.test(token)) {
       color = 'text-[#fbbf24]';
@@ -123,46 +132,72 @@ function useAnimatedCounter(target: number, duration = 2000, delay = 800) {
 }
 
 /* ── Typing simulator component ── */
-function TypingSimulator() {
-  const [lineIndex, setLineIndex] = useState(0);
+type SimulatorLine = {
+  lineNo: number;
+  text: string;
+};
+
+const INITIAL_SIM_LINES: SimulatorLine[] = typingLines.slice(0, 5).map((text, idx) => ({
+  lineNo: idx + 1,
+  text,
+}));
+
+function TypingSimulator({
+  onKeystroke,
+  onCursorMove,
+}: {
+  onKeystroke: (key: string) => void;
+  onCursorMove: (line: number, col: number) => void;
+}) {
+  const [lineIndex, setLineIndex] = useState(5);
   const [charIndex, setCharIndex] = useState(0);
-  const [displayedLines, setDisplayedLines] = useState<string[]>([]);
+  const [displayedLines, setDisplayedLines] = useState<SimulatorLine[]>(INITIAL_SIM_LINES);
   const [currentText, setCurrentText] = useState('');
-  const [isTyping] = useState(true);
 
   useEffect(() => {
-    if (!isTyping) return;
     const currentLine = typingLines[lineIndex];
+    onCursorMove(lineIndex + 1, charIndex + 1);
+
     if (charIndex < currentLine.length) {
+      const nextChar = currentLine[charIndex];
       const timeout = setTimeout(() => {
-        setCurrentText(prev => prev + currentLine[charIndex]);
-        setCharIndex(prev => prev + 1);
-      }, 35 + Math.random() * 45);
-      return () => clearTimeout(timeout);
-    } else {
-      const timeout = setTimeout(() => {
-        setDisplayedLines(prev => [...prev.slice(-6), currentText]);
-        setCurrentText('');
-        setCharIndex(0);
-        setLineIndex(prev => (prev + 1) % typingLines.length);
-      }, 600);
+        onKeystroke(mapCharToHeatmapKey(nextChar));
+        setCurrentText((prev) => prev + nextChar);
+        setCharIndex((prev) => prev + 1);
+      }, 42 + Math.random() * 48);
       return () => clearTimeout(timeout);
     }
-  }, [charIndex, lineIndex, isTyping, currentText]);
+
+    const timeout = setTimeout(() => {
+      onKeystroke('Enter');
+      setDisplayedLines((prev) => [
+        ...prev.slice(-5),
+        { lineNo: lineIndex + 1, text: currentText },
+      ]);
+      setCurrentText('');
+      setCharIndex(0);
+      setLineIndex((prev) => (prev + 1) % typingLines.length);
+    }, 480);
+    return () => clearTimeout(timeout);
+  }, [charIndex, lineIndex, currentText, onKeystroke, onCursorMove]);
 
   return (
-    <div 
-      className="text-[0.85rem] font-medium leading-[2] tracking-normal h-full w-[380px] max-w-full overflow-hidden whitespace-pre"
+    <div
+      className="h-[238px] w-[400px] max-w-full overflow-hidden whitespace-pre text-[0.82rem] font-medium leading-[1.9] tracking-normal"
       style={{ fontFamily: 'var(--font-code), "JetBrains Mono", monospace' }}
     >
       {displayedLines.map((line, i) => (
-        <div key={i} className="flex items-baseline text-[#94a3b8]/70 opacity-70 transition-colors duration-500 py-0.5">
-          <span className="mr-3 select-none text-[#4a5d74]/60">❯</span>
-          {renderCodeLine(line)}
+        <div key={`${line.lineNo}-${i}`} className="flex items-baseline py-0.5 text-[#94a3b8]/75 opacity-75 transition-colors duration-500">
+          <span className="mr-3.5 w-4 shrink-0 select-none text-right text-[0.72rem] tabular-nums text-[#4a5d74]/80">
+            {line.lineNo}
+          </span>
+          {renderCodeLine(line.text)}
         </div>
       ))}
-      <div className="-ml-3 flex items-baseline rounded-r-lg border-l-2 border-[#2dd4bf] bg-gradient-to-r from-[#2dd4bf]/[0.08] to-transparent py-0.5 pl-3 text-[#dde4f0] shadow-[-8px_0_16px_rgba(45,212,191,0.1)] relative">
-        <span className="mr-3 select-none text-[#2dd4bf] drop-shadow-[0_0_6px_rgba(45,212,191,0.5)]">❯</span>
+      <div className="relative -ml-2.5 flex items-baseline rounded-r-lg border-l-2 border-[#2dd4bf] bg-gradient-to-r from-[#2dd4bf]/[0.09] to-transparent py-0.5 pl-2.5 text-[#dde4f0] shadow-[-8px_0_16px_rgba(45,212,191,0.1)]">
+        <span className="mr-3.5 w-4 shrink-0 select-none text-right text-[0.72rem] font-bold tabular-nums text-[#2dd4bf] drop-shadow-[0_0_6px_rgba(45,212,191,0.5)]">
+          {lineIndex + 1}
+        </span>
         {renderCodeLine(currentText)}
         <motion.span
           className="ml-1.5 inline-block h-[15px] w-[6px] align-middle rounded-[1px] bg-[#2dd4bf] drop-shadow-[0_0_8px_rgba(45,212,191,0.8)]"
@@ -214,6 +249,8 @@ export default function Hero() {
   const counters = [wpm, accuracy, streak];
 
   const [activeKey, setActiveKey] = useState<string | null>(null);
+  const [cursorPos, setCursorPos] = useState({ line: 6, col: 1 });
+  const keyPulseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
   const spotlightX = useTransform(mouseX, (v) => `${v}px`);
@@ -226,14 +263,20 @@ export default function Hero() {
     mouseY.set(e.clientY - rect.top);
   }, [mouseX, mouseY]);
 
-  /* Simulate random key presses */
+  const handleKeystroke = useCallback((key: string) => {
+    setActiveKey(key);
+    if (keyPulseTimerRef.current) clearTimeout(keyPulseTimerRef.current);
+    keyPulseTimerRef.current = setTimeout(() => setActiveKey(null), 160);
+  }, []);
+
+  const handleCursorMove = useCallback((line: number, col: number) => {
+    setCursorPos((prev) => (prev.line === line && prev.col === col ? prev : { line, col }));
+  }, []);
+
   useEffect(() => {
-    const interval = setInterval(() => {
-      const randomKey = heroKeyboardDemoKeys[Math.floor(Math.random() * heroKeyboardDemoKeys.length)];
-      setActiveKey(randomKey);
-      setTimeout(() => setActiveKey(null), 200);
-    }, 400);
-    return () => clearInterval(interval);
+    return () => {
+      if (keyPulseTimerRef.current) clearTimeout(keyPulseTimerRef.current);
+    };
   }, []);
 
   return (
@@ -241,7 +284,7 @@ export default function Hero() {
       ref={heroRef}
       onMouseMove={handleMouseMove}
       data-motion-skip
-      className="relative isolate min-h-[720px] overflow-hidden bg-[#02050b] pb-16 pt-20 sm:pt-24 lg:min-h-[790px] lg:pt-24"
+      className="relative isolate min-h-[700px] overflow-hidden bg-[#02050b] pb-14 pt-20 sm:pt-24 lg:min-h-[760px] lg:pt-24"
     >
       {/* ── Cinematic background ── */}
       <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
@@ -267,7 +310,7 @@ export default function Hero() {
             variants={badgeVariants}
             initial="hidden"
             animate="visible"
-            className="mb-8 inline-flex items-center gap-2 rounded-full border border-[#6fa7ff]/30 bg-[#07142c]/70 px-4 py-2 shadow-[0_0_34px_rgba(79,141,253,0.16),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-xl"
+            className="mb-8 inline-flex items-center gap-2 rounded-full border border-[#6fa7ff]/25 bg-[#07142c]/40 px-4 py-2 shadow-[0_0_34px_rgba(79,141,253,0.14),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-xl"
           >
             <span className="relative flex h-2 w-2">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#2dd4bf] opacity-75" />
@@ -289,24 +332,24 @@ export default function Hero() {
             initial={{ opacity: 0, y: 18, scale: 0.96, filter: 'blur(6px)' }}
             animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
             transition={{ delay: 0.95, type: 'spring', stiffness: 380, damping: 30 }}
-            className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row"
+            className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row"
           >
             <Link href="/learn" className="w-full sm:w-auto">
               <motion.div whileHover={{ scale: 1.04, y: -2 }} whileTap={{ scale: 0.97 }}>
-                <Button variant="primary" size="lg" className="group relative w-full gap-2 overflow-hidden px-8 sm:w-auto" style={{ background: '#4f8dfd', color: '#ffffff' }}>
+                <Button variant="primary" size="lg" className="group relative w-full gap-2 overflow-hidden rounded-full px-8 shadow-[0_14px_38px_rgba(79,141,253,0.34),inset_0_1px_0_rgba(255,255,255,0.28)] sm:w-auto" style={{ background: 'linear-gradient(180deg, #629bff 0%, #3b7df5 100%)', color: '#ffffff' }}>
                   <span className="relative z-10 text-white">Start Training</span>
                   <ArrowRight className="relative z-10 h-4 w-4 text-white transition-transform group-hover:translate-x-1" />
                   <motion.div
-                    className="absolute inset-0 bg-gradient-to-r from-[#4f8dfd] via-[#8bb6ff] to-[#4f8dfd] opacity-0 transition-opacity group-hover:opacity-20"
+                    className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent opacity-0 transition-opacity group-hover:opacity-100"
                     animate={{ x: ['-100%', '100%'] }}
-                    transition={{ duration: 3, repeat: Infinity, ease: 'linear' }}
+                    transition={{ duration: 2.6, repeat: Infinity, ease: 'linear' }}
                   />
                 </Button>
               </motion.div>
             </Link>
             <Link href="/practice" className="w-full sm:w-auto">
               <motion.div whileHover={{ scale: 1.04, y: -2 }} whileTap={{ scale: 0.97 }}>
-                <Button variant="secondary" size="lg" className="w-full gap-2 border-white/10 px-8 hover:border-accent-300/20 sm:w-auto">
+                <Button variant="secondary" size="lg" className="w-full gap-2 rounded-full border-white/[0.12] bg-white/[0.04] px-8 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] hover:border-white/25 hover:bg-white/[0.07] sm:w-auto">
                   Try Practice
                   <ChevronRight className="h-4 w-4" />
                 </Button>
@@ -316,13 +359,13 @@ export default function Hero() {
         </div>
 
         {/* ── Bottom: interactive showcase ── */}
-        <div className="mx-auto mt-12 max-w-6xl">
+        <div className="mx-auto mt-10 max-w-6xl">
           {/* Stats row − clean, no boxes */}
           <motion.div
             variants={statsContainerVariants}
             initial="hidden"
             animate="visible"
-            className="mb-10 flex items-center justify-center gap-10 sm:gap-16"
+            className="mb-8 flex items-center justify-center gap-10 sm:gap-16"
           >
             {floatingStats.map((stat, i) => {
               const Icon = stat.icon;
@@ -356,30 +399,25 @@ export default function Hero() {
             })}
           </motion.div>
 
-          {/* Terminal + Keyboard combined view */}
+          {/* Terminal + Keyboard combined view with center luminous divider */}
           <motion.div
             variants={showcaseVariants}
             initial="hidden"
             animate="visible"
-            className="grid items-stretch gap-6 lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-8"
+            className="grid items-stretch gap-5 lg:grid-cols-[minmax(0,430px)_1px_minmax(0,1fr)] lg:gap-7"
           >
-            {/* Terminal */}
+            {/* Terminal — invisible/borderless floating canvas, zero hover shift */}
             <Link
               href="/code-practice"
-              className="group block min-w-0 h-full w-full rounded-[28px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white/70"
+              className="group block min-w-0 h-full w-full rounded-[20px] hover:![transform:none] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white/70"
             >
-              <motion.div
-                className="relative flex h-full w-full flex-col overflow-hidden rounded-[16px] border border-white/[0.065] bg-[#000000] shadow-[0_20px_60px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.035)] backdrop-blur-2xl before:absolute before:inset-x-0 before:top-0 before:z-20 before:h-px before:bg-gradient-to-r before:from-transparent before:via-[#00d4b8]/25 before:to-transparent before:content-['']"
-                whileHover={{ boxShadow: '0 28px 80px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.05)' }}
-              >
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_12%_12%,rgba(0,212,184,0.08),transparent_34%),linear-gradient(145deg,rgba(255,255,255,0.035),transparent_58%)] opacity-80 transition-opacity duration-500 group-hover:opacity-100" />
-
+              <div className="relative flex h-full w-full flex-col bg-transparent">
                 {/* Terminal header */}
-                <div className="relative z-10 flex h-[38px] items-center justify-between border-b border-white/[0.04] bg-black/25 px-[14px] backdrop-blur-md">
+                <div className="relative z-10 flex h-[40px] items-center justify-between px-2">
                   <div className="flex items-center gap-1.5">
-                    <div className="h-2.5 w-2.5 rounded-full bg-[#ff5f56] transition-transform duration-150 group-hover:scale-[1.15]" />
-                    <div className="h-2.5 w-2.5 rounded-full bg-[#ffbd2e] transition-transform duration-150 group-hover:scale-[1.15]" />
-                    <div className="h-2.5 w-2.5 rounded-full bg-[#27c93f] transition-transform duration-150 group-hover:scale-[1.15]" />
+                    <div className="h-2.5 w-2.5 rounded-full bg-[#ff5f56] shadow-[0_0_8px_rgba(255,95,86,0.45)] transition-transform duration-150 group-hover:scale-[1.15]" />
+                    <div className="h-2.5 w-2.5 rounded-full bg-[#ffbd2e] shadow-[0_0_8px_rgba(255,189,46,0.4)] transition-transform duration-150 group-hover:scale-[1.15]" />
+                    <div className="h-2.5 w-2.5 rounded-full bg-[#27c93f] shadow-[0_0_8px_rgba(39,201,63,0.45)] transition-transform duration-150 group-hover:scale-[1.15]" />
                   </div>
                   <div className="absolute left-1/2 flex -translate-x-1/2 items-center" style={{ fontFamily: 'var(--font-code), "JetBrains Mono", monospace' }}>
                     <span className="bg-gradient-to-r from-[#00d4b8] to-[#7c3aed] bg-clip-text text-[0.72rem] font-medium tracking-normal text-transparent">
@@ -389,31 +427,36 @@ export default function Hero() {
                       session
                     </span>
                   </div>
-                  <div className="flex h-4 items-center gap-[2px]" aria-hidden="true">
-                    {[0, 1, 2].map((bar) => (
-                      <motion.span
-                        key={bar}
-                        className="w-[3px] rounded-full bg-[#00d4b8]"
-                        animate={{ height: bar === 0 ? [8, 14, 6] : bar === 1 ? [14, 6, 10] : [6, 10, 14] }}
-                        transition={{ duration: 0.6, repeat: Infinity, delay: bar * 0.2 }}
-                      />
-                    ))}
+                  <div className="flex items-center gap-2.5">
+                    <span className="hidden rounded-md border border-[#00d4b8]/25 bg-[#00d4b8]/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#5eead4] sm:inline-block" style={{ fontFamily: 'var(--font-code), "JetBrains Mono", monospace' }}>
+                      TS · 104 WPM
+                    </span>
+                    <div className="flex h-4 items-center gap-[2px]" aria-hidden="true">
+                      {[0, 1, 2].map((bar) => (
+                        <motion.span
+                          key={bar}
+                          className="w-[3px] rounded-full bg-[#00d4b8]"
+                          animate={{ height: bar === 0 ? [8, 14, 6] : bar === 1 ? [14, 6, 10] : [6, 10, 14] }}
+                          transition={{ duration: 0.6, repeat: Infinity, delay: bar * 0.2 }}
+                        />
+                      ))}
+                    </div>
                   </div>
                 </div>
 
-                {/* Terminal body */}
-                <div className="relative z-10 flex flex-1 items-start bg-transparent p-5 pt-6 sm:p-6 sm:pt-7">
-                  <TypingSimulator />
+                {/* Terminal body (matched to keyboard height) */}
+                <div className="relative z-10 flex flex-1 items-center bg-transparent px-2 py-3 sm:py-4">
+                  <TypingSimulator onKeystroke={handleKeystroke} onCursorMove={handleCursorMove} />
                 </div>
 
                 {/* Bottom status bar */}
                 <div 
-                  className="relative z-10 mt-auto flex h-6 items-center gap-4 border-t border-white/[0.04] bg-black/30 px-3 text-[0.6rem] text-[#4a5d74] backdrop-blur-md"
+                  className="relative z-10 mt-auto flex h-7 items-center gap-4 px-2 text-[0.62rem] text-[#6b7f99]"
                   style={{ fontFamily: 'var(--font-code), "JetBrains Mono", monospace' }}
                 >
                   <span>UTF-8</span>
                   <span>·</span>
-                  <span className="flex items-center gap-2">
+                  <span className="flex items-center gap-2 text-[#94a3b8]">
                     <motion.span
                       className="h-[5px] w-[5px] rounded-full bg-[#2dd4a0]"
                       animate={{
@@ -429,46 +472,48 @@ export default function Hero() {
                     LIVE
                   </span>
                   <span>·</span>
-                  <span>LN 1, COL 1</span>
-                  <span className="ml-auto bg-gradient-to-r from-[#00d4b8] to-[#7c3aed] bg-clip-text text-[0.6rem] text-transparent">
+                  <span className="tabular-nums">LN {cursorPos.line}, COL {cursorPos.col}</span>
+                  <span className="ml-auto bg-gradient-to-r from-[#00d4b8] to-[#7c3aed] bg-clip-text text-[0.62rem] font-semibold text-transparent">
                     TypeForge
                   </span>
                 </div>
-              </motion.div>
+              </div>
             </Link>
 
-            {/* Keyboard visualization */}
-            <Link href="/practice/home-row" className="relative block min-w-0 w-full h-full rounded-[18px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white/70">
-              <div
-                className="group relative flex h-full flex-col overflow-hidden rounded-[16px] border border-white/[0.055] bg-[#000000] shadow-[0_28px_90px_rgba(0,0,0,0.58),inset_0_1px_0_rgba(255,255,255,0.035)] backdrop-blur-2xl before:absolute before:inset-x-0 before:top-0 before:z-20 before:h-px before:bg-gradient-to-r before:from-transparent before:via-[#7c3aed]/25 before:to-transparent before:content-['']"
-              >
-                {/* Background glowing orb inside container */}
-                <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_76%_18%,rgba(124,58,237,0.055),transparent_42%),radial-gradient(ellipse_at_18%_82%,rgba(0,212,184,0.045),transparent_40%),linear-gradient(180deg,rgba(255,255,255,0.018),rgba(0,0,0,0.28))]" />
+            {/* Center vertical divider between code & keyboard */}
+            <div aria-hidden="true" className="relative mx-auto flex h-px w-3/4 items-center justify-center bg-gradient-to-r from-transparent via-white/[0.14] to-transparent lg:mx-0 lg:h-auto lg:w-px lg:self-stretch lg:bg-gradient-to-b lg:from-transparent lg:via-white/[0.16] lg:to-transparent">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#2dd4bf] shadow-[0_0_12px_rgba(45,212,191,0.85)]" />
+            </div>
+
+            {/* Keyboard visualization — invisible/borderless floating canvas, zero hover shift */}
+            <Link href="/practice/home-row" className="group relative block min-w-0 w-full h-full rounded-[20px] hover:![transform:none] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white/70">
+              <div className="relative flex h-full flex-col bg-transparent">
+                {/* Soft ambient aura behind keys (no box clip) */}
                 <motion.div
-                  className="pointer-events-none absolute inset-x-10 top-16 h-40 rounded-[50%] bg-[radial-gradient(ellipse_at_center,rgba(0,212,184,0.10),rgba(124,58,237,0.055)_48%,transparent_72%)] blur-2xl"
-                  animate={{ opacity: [0.12, 0.28, 0.12], scale: [0.94, 1.06, 0.94] }}
+                  className="pointer-events-none absolute inset-x-10 top-16 h-40 rounded-[50%] bg-[radial-gradient(ellipse_at_center,rgba(0,212,184,0.10),rgba(124,58,237,0.06)_48%,transparent_72%)] blur-2xl"
+                  animate={{ opacity: [0.16, 0.32, 0.16], scale: [0.95, 1.05, 0.95] }}
                   transition={{ duration: 5.2, repeat: Infinity, ease: 'easeInOut' }}
                 />
 
-                <div className="relative z-10 flex h-11 items-center justify-between px-4 pt-2">
+                <div className="relative z-10 flex h-[40px] items-center justify-between px-2">
                   <div className="flex items-center">
-                    <Keyboard size={14} strokeWidth={1.5} className="text-[#4a5d74]" />
-                    <span className="ml-2 bg-gradient-to-r from-[#00d4b8] to-[#7c3aed] bg-clip-text text-[0.65rem] font-bold uppercase tracking-[0.14em] text-transparent">
+                    <Keyboard size={14} strokeWidth={1.6} className="text-[#7c92b0]" />
+                    <span className="ml-2 bg-gradient-to-r from-[#00d4b8] to-[#7c3aed] bg-clip-text text-[0.68rem] font-bold uppercase tracking-[0.16em] text-transparent">
                       HEATMAP
                     </span>
                   </div>
-                  <span className="flex items-center rounded-full border border-[#2dd4a0]/20 bg-[#2dd4a0]/[0.08] px-2.5 py-0.5">
+                  <span className="flex items-center rounded-full border border-[#2dd4a0]/25 bg-[#2dd4a0]/[0.08] px-2.5 py-0.5">
                     <motion.span
                       className="h-1.5 w-1.5 rounded-full bg-[#2dd4a0]"
                       animate={{ scale: [1, 1.45, 1], opacity: [0.65, 1, 0.65] }}
                       transition={{ duration: 2, repeat: Infinity }}
                     />
-                    <span className="ml-1 text-[0.7rem] font-semibold text-[#2dd4a0]">Live</span>
+                    <span className="ml-1.5 text-[0.7rem] font-semibold text-[#2dd4a0]">Live</span>
                   </span>
                 </div>
 
                 <motion.div
-                  className="relative z-10 flex flex-1 items-center justify-center p-4 sm:p-6 pb-6"
+                  className="relative z-10 flex flex-1 items-center justify-center px-1 py-3 sm:py-4"
                   initial={{ opacity: 0, y: 18, filter: 'blur(8px)' }}
                   whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
                   viewport={{ once: true, margin: '-10% 0px' }}
@@ -476,6 +521,24 @@ export default function Hero() {
                 >
                   <KeyboardHeatmap activeKey={activeKey ?? undefined} className="w-full" />
                 </motion.div>
+
+                <div
+                  className="relative z-10 mt-auto flex h-7 items-center justify-between px-2 text-[0.62rem] text-[#6b7f99]"
+                  style={{ fontFamily: 'var(--font-code), "JetBrains Mono", monospace' }}
+                >
+                  <div className="flex items-center gap-2">
+                    <span>HEAT</span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#0d9488]" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#2dd4bf]" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#a855f7]" />
+                    </span>
+                    <span className="hidden text-[#94a3b8] sm:inline">HOME ROW FOCUS</span>
+                  </div>
+                  <span className="text-[#9fcbff] transition-colors group-hover:text-white">
+                    Drill Home Row →
+                  </span>
+                </div>
               </div>
             </Link>
           </motion.div>

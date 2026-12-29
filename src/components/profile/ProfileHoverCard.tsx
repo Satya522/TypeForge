@@ -292,7 +292,7 @@ export function ProfileHoverCard({
                     </button>
                   ) : (
                     <Link
-                      href="/community"
+                      href="/race"
                       className="inline-flex h-10 flex-1 items-center justify-center rounded-xl bg-[#22c55e] px-4 text-sm font-medium text-[#04120a] transition-colors duration-150 ease-out hover:bg-[#34d399]"
                       onClick={() => setOpen(false)}
                     >

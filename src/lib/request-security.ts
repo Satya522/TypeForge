@@ -1,15 +1,5 @@
 import type { NextRequest } from "next/server";
 
-export const COMMUNITY_CHANNEL_IDS = new Set([
-  "general",
-  "speed-runs",
-  "tips-tricks",
-  "show-off",
-  "code-typing",
-  "challenges",
-  "off-topic",
-]);
-
 export function getClientIp(request: NextRequest) {
   const forwardedFor = request.headers.get("x-forwarded-for");
   if (forwardedFor) {

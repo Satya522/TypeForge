@@ -1,13 +1,12 @@
 "use client";
 
-import type { CSSProperties } from "react";
-import { memo } from "react";
+import { memo, useMemo } from "react";
 
 export type TerminalLogoFontName = "fira" | "geist" | "ibm" | "jetbrains" | "space";
 export type TerminalLogoThemeName = "amber" | "cyan" | "matrix" | "rose" | "violet";
 
-const FALLBACK_STACK =
-  'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace';
+const CELL_W = 10;
+const CELL_H = 20;
 
 const BLOCK_ART_LINES = [
   "████████╗██╗   ██╗██████╗ ███████╗███████╗ ██████╗ ██████╗  ██████╗ ███████╗",
@@ -16,54 +15,7 @@ const BLOCK_ART_LINES = [
   "   ██║     ╚██╔╝  ██╔═══╝ ██╔══╝  ██╔══╝  ██║   ██║██╔══██╗██║   ██║██╔══╝  ",
   "   ██║      ██║   ██║     ███████╗██║     ╚██████╔╝██║  ██║╚██████╔╝███████╗",
   "   ╚═╝      ╚═╝   ╚═╝     ╚══════╝╚═╝      ╚═════╝ ╚═╝  ╚═╝ ╚═════╝ ╚══════╝",
-];
-
-const LOGO_FONTS: Record<
-  TerminalLogoFontName,
-  {
-    family: string;
-    fontSize: string;
-    fontWeight: number;
-    lines: string[];
-    lineHeight: number;
-  }
-> = {
-  fira: {
-    family: `"Fira Code", ${FALLBACK_STACK}`,
-    fontSize: "clamp(9px, 1.2vw, 16px)",
-    fontWeight: 800,
-    lines: BLOCK_ART_LINES,
-    lineHeight: 1,
-  },
-  geist: {
-    family: `"Geist Mono", ${FALLBACK_STACK}`,
-    fontSize: "clamp(9px, 1.2vw, 16px)",
-    fontWeight: 800,
-    lines: BLOCK_ART_LINES,
-    lineHeight: 1,
-  },
-  ibm: {
-    family: `"IBM Plex Mono", ${FALLBACK_STACK}`,
-    fontSize: "clamp(8px, 1.08vw, 14px)",
-    fontWeight: 800,
-    lines: BLOCK_ART_LINES,
-    lineHeight: 1,
-  },
-  jetbrains: {
-    family: `"JetBrains Mono", ${FALLBACK_STACK}`,
-    fontSize: "clamp(8px, 1.08vw, 14px)",
-    fontWeight: 800,
-    lines: BLOCK_ART_LINES,
-    lineHeight: 1,
-  },
-  space: {
-    family: `"Space Mono", ${FALLBACK_STACK}`,
-    fontSize: "clamp(8px, 1vw, 13px)",
-    fontWeight: 700,
-    lines: BLOCK_ART_LINES,
-    lineHeight: 1,
-  },
-};
+] as const;
 
 const LOGO_THEMES: Record<TerminalLogoThemeName, { accent: string; rgb: string; soft: string }> = {
   amber: { accent: "#f59e0b", rgb: "245, 158, 11", soft: "#fde68a" },
@@ -73,47 +25,122 @@ const LOGO_THEMES: Record<TerminalLogoThemeName, { accent: string; rgb: string; 
   violet: { accent: "#a855f7", rgb: "168, 85, 247", soft: "#e9d5ff" },
 };
 
-function getLogoFont(font: TerminalLogoFontName) {
-  return LOGO_FONTS[font] ?? LOGO_FONTS.fira;
-}
-
 function getLogoTheme(theme: TerminalLogoThemeName) {
   return LOGO_THEMES[theme] ?? LOGO_THEMES.matrix;
 }
 
+function buildLogoGeometry() {
+  const cols = Math.max(...BLOCK_ART_LINES.map((line) => line.length));
+  const rows = BLOCK_ART_LINES.length;
+  const rects: Array<{ x: number; y: number; w: number; h: number }> = [];
+  const strokeSegments: string[] = [];
+
+  for (let r = 0; r < rows; r += 1) {
+    const line = BLOCK_ART_LINES[r];
+    let runStart = -1;
+
+    for (let c = 0; c <= line.length; c += 1) {
+      const ch = line[c];
+      if (ch === "█") {
+        if (runStart === -1) runStart = c;
+      } else if (runStart !== -1) {
+        rects.push({
+          x: runStart * CELL_W,
+          y: r * CELL_H,
+          w: (c - runStart) * CELL_W,
+          h: CELL_H + 0.15, // tiny vertical overlap avoids 1px subpixel gaps across zoom levels
+        });
+        runStart = -1;
+      }
+
+      if (!ch || ch === " " || ch === "█") continue;
+
+      const x = c * CELL_W;
+      const y = r * CELL_H;
+      const xL = x + 3.4;
+      const xR = x + 6.6;
+      const yT = y + 8.4;
+      const yB = y + 11.6;
+      const xEnd = x + CELL_W;
+      const yEnd = y + CELL_H;
+
+      switch (ch) {
+        case "═":
+          strokeSegments.push(`M${x},${yT} H${xEnd} M${x},${yB} H${xEnd}`);
+          break;
+        case "║":
+          strokeSegments.push(`M${xL},${y} V${yEnd} M${xR},${y} V${yEnd}`);
+          break;
+        case "╔":
+          strokeSegments.push(`M${xL},${yEnd} V${yT} H${xEnd} M${xR},${yEnd} V${yB} H${xEnd}`);
+          break;
+        case "╗":
+          strokeSegments.push(`M${x},${yT} H${xR} V${yEnd} M${x},${yB} H${xL} V${yEnd}`);
+          break;
+        case "╚":
+          strokeSegments.push(`M${xL},${y} V${yB} H${xEnd} M${xR},${y} V${yT} H${xEnd}`);
+          break;
+        case "╝":
+          strokeSegments.push(`M${x},${yB} H${xR} V${y} M${x},${yT} H${xL} V${y}`);
+          break;
+      }
+    }
+  }
+
+  return {
+    width: cols * CELL_W,
+    height: rows * CELL_H,
+    rects,
+    strokePath: strokeSegments.join(" "),
+  };
+}
+
+const LOGO_GEOMETRY = buildLogoGeometry();
+
 type TypeForgeTerminalLogoProps = {
-  font: TerminalLogoFontName;
+  font?: TerminalLogoFontName;
   showTagline?: boolean;
   theme: TerminalLogoThemeName;
 };
 
-function TypeForgeTerminalLogo({ font, showTagline = false, theme }: TypeForgeTerminalLogoProps) {
-  const logoFont = getLogoFont(font);
+function TypeForgeTerminalLogo({ showTagline = false, theme }: TypeForgeTerminalLogoProps) {
   const logoTheme = getLogoTheme(theme);
-  const logoStyle: CSSProperties = {
-    color: logoTheme.accent,
-    fontFamily: logoFont.family,
-    fontFeatureSettings: '"liga" 0, "calt" 0, "kern" 0',
-    fontSize: logoFont.fontSize,
-    fontVariantLigatures: "none",
-    fontWeight: logoFont.fontWeight,
-    letterSpacing: 0,
-    lineHeight: logoFont.lineHeight,
-    textRendering: "optimizeSpeed",
-    textShadow: `0 0 7px rgba(${logoTheme.rgb}, 0.22)`,
-  };
+
+  const glowStyle = useMemo(
+    () => ({
+      filter: `drop-shadow(0 0 8px rgba(${logoTheme.rgb}, 0.24))`,
+    }),
+    [logoTheme.rgb],
+  );
 
   return (
-    <div className="my-4 max-w-full overflow-x-auto overflow-y-hidden pb-1 [scrollbar-width:thin]">
-      <pre aria-label="TYPEFORGE ASCII logo" className="m-0 w-max max-w-none whitespace-pre" style={logoStyle}>
-        {logoFont.lines.join("\n")}
-      </pre>
+    <div className="my-4 w-full max-w-[780px] select-none">
+      <svg
+        role="img"
+        aria-label="TYPEFORGE"
+        viewBox={`0 0 ${LOGO_GEOMETRY.width} ${LOGO_GEOMETRY.height}`}
+        className="block h-auto w-full overflow-visible"
+        style={glowStyle}
+      >
+        <g fill={logoTheme.accent}>
+          {LOGO_GEOMETRY.rects.map((rect, idx) => (
+            <rect key={idx} x={rect.x} y={rect.y} width={rect.w} height={rect.h} />
+          ))}
+        </g>
+        <path
+          d={LOGO_GEOMETRY.strokePath}
+          fill="none"
+          stroke={logoTheme.accent}
+          strokeWidth="1.2"
+          strokeLinecap="square"
+          strokeLinejoin="miter"
+        />
+      </svg>
       {showTagline && (
         <p
-          className="mt-4 w-max min-w-full text-center text-[10px] font-black uppercase tracking-[0.18em] sm:text-xs"
+          className="mt-4 text-center text-[10px] font-black uppercase tracking-[0.18em] sm:text-xs"
           style={{
             color: logoTheme.soft,
-            fontFamily: logoFont.family,
             textShadow: `0 0 12px rgba(${logoTheme.rgb}, 0.28)`,
           }}
         >

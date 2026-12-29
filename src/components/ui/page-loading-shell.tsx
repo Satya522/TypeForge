@@ -5,7 +5,6 @@ import { cn } from '@/lib/utils'
 
 type PageLoadingVariant =
   | 'analytics'
-  | 'community'
   | 'default'
   | 'profile'
   | 'settings'
@@ -206,68 +205,6 @@ function AnalyticsShell() {
   )
 }
 
-function CommunityShell() {
-  return (
-    <div className="flex h-screen overflow-hidden bg-[#08090b] text-white">
-      <aside
-        className="flex w-72 flex-col overflow-hidden border-r border-white/5 bg-[#111317] p-4"
-        data-motion-disabled
-      >
-        <PremiumSkeleton className="h-28 w-full rounded-[1.35rem]" />
-        <PremiumSkeleton className="mt-5 h-10 w-full rounded-[1rem]" />
-        <div className="mt-5 space-y-3">
-          {Array.from({ length: 8 }).map((_, index) => (
-            <PremiumSkeleton
-              key={index}
-              className="h-11 w-full rounded-[1rem]"
-            />
-          ))}
-        </div>
-        <PremiumSkeleton className="mt-auto h-8 w-full rounded-full" />
-      </aside>
-
-      <main className="flex min-w-0 flex-1 flex-col" data-motion-disabled>
-        <header className="border-b border-white/5 px-6 py-4">
-          <div className="flex items-center justify-between gap-4">
-            <div className="space-y-2">
-              <PremiumSkeleton className="h-5 w-32 rounded-full" />
-              <PremiumSkeleton className="h-4 w-56 rounded-full" />
-            </div>
-            <div className="flex gap-2">
-              <PremiumSkeleton className="h-8 w-24 rounded-xl" />
-              <PremiumSkeleton className="h-8 w-10 rounded-xl" />
-              <PremiumSkeleton className="h-8 w-10 rounded-xl" />
-            </div>
-          </div>
-        </header>
-
-        <section className="flex min-h-0 flex-1">
-          <div className="flex-1 space-y-4 overflow-hidden px-6 py-5">
-            <PremiumSkeleton className="h-36 w-full rounded-[1.6rem]" />
-            {Array.from({ length: 6 }).map((_, index) => (
-              <PremiumSkeleton
-                key={index}
-                className="h-24 w-full rounded-[1.35rem]"
-              />
-            ))}
-          </div>
-          <aside className="hidden w-80 border-l border-white/5 p-5 xl:block">
-            <PremiumSkeleton className="h-28 w-full rounded-[1.4rem]" />
-            <div className="mt-4 space-y-3">
-              {Array.from({ length: 5 }).map((_, index) => (
-                <PremiumSkeleton
-                  key={index}
-                  className="h-16 w-full rounded-[1.15rem]"
-                />
-              ))}
-            </div>
-          </aside>
-        </section>
-      </main>
-    </div>
-  )
-}
-
 export function PageLoadingShell({
   className,
   label = 'Loading',
@@ -286,8 +223,6 @@ export function PageLoadingShell({
         <SettingsShell />
       ) : variant === 'analytics' ? (
         <AnalyticsShell />
-      ) : variant === 'community' ? (
-        <CommunityShell />
       ) : (
         <DefaultShell className={className} />
       )}

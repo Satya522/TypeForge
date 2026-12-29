@@ -1,6 +1,5 @@
 import Footer from '@/components/Footer';
 import Hero from '@/features/landing/Hero';
-import PremiumFeatureSection from '@/features/landing/PremiumFeatureSection';
 import LearningPathsPreview from '@/features/landing/LearningPathsPreview';
 import PracticeModesPreview from '@/features/landing/PracticeModesPreview';
 import AnalyticsShowcase from '@/features/landing/AnalyticsShowcase';
@@ -26,10 +25,8 @@ export const metadata = {
 export default function Home() {
   return (
     <>
-      
       <main className="flex flex-col overflow-x-clip bg-[#02050b]">
         <Hero />
-        <PremiumFeatureSection />
         <LearningPathsPreview />
         <PracticeModesPreview />
         <AnalyticsShowcase />

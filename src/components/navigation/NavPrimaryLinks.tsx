@@ -19,13 +19,6 @@ type NavPrimaryLinksProps = {
 
 const BROWSE_KEY = '__browse__';
 
-const pillSpring = {
-  type: 'spring' as const,
-  stiffness: 500,
-  damping: 38,
-  mass: 0.65,
-};
-
 export default function NavPrimaryLinks({
   browseTriggerRef,
   isBrowseOpen,
@@ -35,7 +28,6 @@ export default function NavPrimaryLinks({
   onBrowseTriggerLeave,
   pathname,
 }: NavPrimaryLinksProps) {
-  const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const [pendingActiveKey, setPendingActiveKey] = useState<string | null>(null);
   const pendingClearTimerRef = useRef<number | null>(null);
 
@@ -44,7 +36,6 @@ export default function NavPrimaryLinks({
     ? BROWSE_KEY
     : primaryNavLinks.find((link) => isNavPathActive(pathname, link.href))?.href ?? null;
   const routeActiveKey = pendingActiveKey || activeKey;
-  const pillKey = routeActiveKey;
 
   useEffect(() => {
     if (pendingActiveKey && pendingActiveKey === activeKey) {
@@ -81,9 +72,9 @@ export default function NavPrimaryLinks({
     <div className="relative flex items-center gap-0.5">
       {allItems.map((item) => {
         const isActive = routeActiveKey === item.key;
-        const isPillTarget = pillKey === item.key;
 
         if (item.type === 'browse') {
+          const isBrowseLit = isActive || isBrowseOpen;
           return (
             <button
               key={item.key}
@@ -93,7 +84,12 @@ export default function NavPrimaryLinks({
               aria-expanded={isBrowseOpen}
               aria-haspopup="dialog"
               aria-label="Browse all TypeForge sections"
-              className="relative inline-flex h-[36px] shrink-0 items-center justify-center gap-1.5 rounded-full px-[18px] text-[13.5px] font-[520] leading-none tracking-[-0.01em] outline-none transition-colors duration-0 focus-visible:ring-2 focus-visible:ring-white/20 hover:text-white hover:![transform:none]"
+              className={cn(
+                'group relative inline-flex h-[36px] shrink-0 items-center justify-center gap-1.5 rounded-full px-[18px] text-[13.5px] font-[520] leading-none tracking-[-0.01em] outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-white/20 hover:![transform:none]',
+                isBrowseLit
+                  ? 'border border-white/[0.08] bg-white/[0.10] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+                  : 'border border-transparent text-[#9aa0a6] hover:bg-white/[0.06] hover:text-white'
+              )}
               onClick={() => {
                 lockPendingTarget(BROWSE_KEY);
                 onBrowseTriggerClick();
@@ -106,26 +102,12 @@ export default function NavPrimaryLinks({
                 onBrowseTriggerLeave();
               }}
             >
-              {isPillTarget && (
-                <motion.span
-                  layoutId="nav-hover-pill"
-                  className="absolute inset-0 rounded-full bg-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] border border-white/[0.02]"
-                  transition={pillSpring}
-                />
-              )}
-              <span
-                className={cn(
-                  'relative z-10 transition-colors duration-0',
-                  isActive ? 'text-white font-semibold' : 'text-[#9aa0a6] hover:text-white'
-                )}
-              >
-                {item.label}
-              </span>
+              <span className="relative z-10">{item.label}</span>
               <ChevronDown
                 className={cn(
-                  'relative z-10 h-4 w-4 transition-colors duration-0',
+                  'relative z-10 h-4 w-4 transition-transform duration-150',
                   isBrowseOpen && 'rotate-180',
-                  isActive ? 'text-white' : 'text-[#9aa0a6] group-hover:text-white'
+                  isBrowseLit ? 'text-white' : 'text-[#9aa0a6] group-hover:text-white'
                 )}
               />
             </button>
@@ -138,23 +120,14 @@ export default function NavPrimaryLinks({
             href={item.href}
             aria-current={isNavPathActive(pathname, item.href) ? 'page' : undefined}
             onClick={() => lockPendingTarget(item.key)}
-            className="group relative inline-flex h-[36px] shrink-0 items-center justify-center rounded-full px-[18px] text-[13.5px] font-[520] leading-none tracking-[-0.01em] outline-none transition-colors duration-0 focus-visible:ring-2 focus-visible:ring-white/20 hover:text-white hover:![transform:none]"
-          >
-            {isPillTarget && (
-              <motion.span
-                layoutId="nav-hover-pill"
-                className="absolute inset-0 rounded-full bg-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] border border-white/[0.02]"
-                transition={pillSpring}
-              />
+            className={cn(
+              'group relative inline-flex h-[36px] shrink-0 items-center justify-center rounded-full px-[18px] text-[13.5px] font-[520] leading-none tracking-[-0.01em] outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-white/20 hover:![transform:none]',
+              isActive
+                ? 'border border-white/[0.08] bg-white/[0.10] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+                : 'border border-transparent text-[#9aa0a6] hover:bg-white/[0.06] hover:text-white'
             )}
-            <span
-              className={cn(
-                'relative z-10 transition-colors duration-0',
-                isActive ? 'text-white font-semibold' : 'text-[#9aa0a6] hover:text-white group-hover:text-white'
-              )}
-            >
-              {item.label}
-            </span>
+          >
+            <span className="relative z-10">{item.label}</span>
           </Link>
         );
       })}

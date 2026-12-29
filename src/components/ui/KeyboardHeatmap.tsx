@@ -19,7 +19,7 @@ const ROWS = [
 ] as const;
 
 const KEY_WIDTHS: Record<string, number> = {
-  Backspace: 2,
+  Backspace: 2.4,
   Tab: 1.5,
   Caps: 1.75,
   Enter: 2.25,
@@ -95,6 +95,7 @@ function Key({ delayIndex, heat, isPressed, label }: KeyProps) {
   const heatStyle = getHeatStyle(heat);
   const width = KEY_WIDTHS[label] ?? 1;
   const isSpace = label === "Space";
+  const isLongLabel = label.length > 2;
   const heatGlow = !isPressed && !isSpace && heatStyle.boxShadow ? `, ${heatStyle.boxShadow}` : "";
 
   return (
@@ -105,6 +106,7 @@ function Key({ delayIndex, heat, isPressed, label }: KeyProps) {
       whileHover={{ y: -1, scale: isPressed ? 0.96 : 1.02 }}
       style={{
         flexGrow: width,
+        flexBasis: 0,
         background: isSpace ? "linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01))" : heatStyle.background,
         borderColor: isPressed ? (heatStyle.color || "rgba(255,255,255,0.2)") : heatStyle.borderColor,
         color: isSpace ? "transparent" : heatStyle.color,
@@ -112,14 +114,15 @@ function Key({ delayIndex, heat, isPressed, label }: KeyProps) {
         boxShadow: isPressed ? pressedShadow : `${baseShadow}${heatGlow}`,
       }}
       className={cn(
-        "relative flex items-center justify-center h-10 min-w-[2.2rem] rounded-lg",
-        "cursor-default select-none text-[11px] font-medium tracking-wide",
+        "relative flex h-9 min-w-0 items-center justify-center rounded-lg px-0.5 sm:h-10",
+        "cursor-default select-none font-medium tracking-wide",
+        isLongLabel ? "text-[8.5px] sm:text-[9.5px] tracking-normal" : "text-[10px] sm:text-[11px]",
         "border backdrop-blur-sm transition-colors duration-200",
         isSpace && "border-white/[0.03]"
       )}
     >
       <span 
-        className={cn("relative z-10", isSpace && "h-1 w-8 rounded-full bg-white/[0.08]")}
+        className={cn("relative z-10 truncate", isSpace && "h-1 w-8 rounded-full bg-white/[0.08]")}
         style={{ fontFamily: 'var(--font-code), "JetBrains Mono", monospace' }}
       >
         {!isSpace && label}
@@ -156,11 +159,11 @@ export default function KeyboardHeatmap({ activeKey, heatmap, className }: Keybo
   }, [mergedHeat]);
 
   return (
-    <div className={cn("relative flex flex-col gap-1.5 select-none w-max mx-auto p-2", className)}>
+    <div className={cn("relative flex flex-col gap-1 sm:gap-1.5 select-none w-full max-w-[580px] mx-auto p-1 sm:p-2", className)}>
       {ROWS.map((row, rowIndex) => (
         <motion.div
           key={rowIndex}
-          className="relative z-10 flex gap-1.5"
+          className="relative z-10 flex w-full gap-1 sm:gap-1.5"
           custom={rowIndex}
           initial="hidden"
           animate="visible"

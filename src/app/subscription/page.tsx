@@ -33,7 +33,6 @@ export default function SubscriptionPage() {
             <li>Basic lessons & practice modes</li>
             <li>Standard analytics</li>
             <li>Achievements & leaderboard participation</li>
-            <li>Community chat</li>
           </ul>
         </div>
         <div className="border border-accent-200 rounded-lg p-6 bg-surface-200 shadow-lg">

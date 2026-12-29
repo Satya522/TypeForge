@@ -278,7 +278,7 @@ export default function Navbar() {
     clearBrowseCloseTimer()
     browseCloseTimerRef.current = window.setTimeout(() => {
       setIsBrowseMenuOpen(false)
-    }, 150)
+    }, 240)
   }
 
   const handleBrowseTriggerKeyDown = (
@@ -300,12 +300,11 @@ export default function Navbar() {
   }, [pathname])
 
   useEffect(() => {
-    document.body.style.overflow =
-      isMobileMenuOpen || isBrowseMenuOpen ? 'hidden' : ''
+    document.body.style.overflow = isMobileMenuOpen ? 'hidden' : ''
     return () => {
       document.body.style.overflow = ''
     }
-  }, [isMobileMenuOpen, isBrowseMenuOpen])
+  }, [isMobileMenuOpen])
 
   useEffect(() => {
     if (!isBrowseMenuOpen && !isMobileMenuOpen) return
@@ -363,9 +362,9 @@ export default function Navbar() {
         style={{ pointerEvents: fullNavIsHidden || (isDesktopIdle && isImmersivePracticeRoute) ? 'none' : 'auto' }}
         className="fixed top-0 left-0 right-0 z-50 hidden pt-3.5 lg:block"
       >
-        <div className="mx-auto flex w-[min(calc(100%-32px),1240px)] items-center justify-center">
+        <div className="relative mx-auto flex w-[min(calc(100%-32px),1240px)] items-center justify-center">
           {/* ── Brand: OUTSIDE the pill, anchored left ── */}
-          <div className="absolute left-[max(16px,calc((100%-1240px)/2))] z-10">
+          <div className="absolute left-0 z-10">
             <NavBrand pathname={pathname} />
           </div>
 
@@ -399,30 +398,32 @@ export default function Navbar() {
               />
             </div>
 
-            {/* Browse mega menu anchored to pill */}
-            <BrowseMegaMenu
-              firstItemRef={firstBrowseItemRef}
-              onClose={closeBrowseMenu}
-              onHoverEnd={scheduleBrowseMenuClose}
-              onHoverStart={openBrowseMenu}
-              open={isBrowseMenuOpen}
-              pathname={pathname}
-            />
+            {/* Nav links + Auth actions */}
           </nav>
+
+          {/* Browse mega menu centered across header */}
+          <BrowseMegaMenu
+            firstItemRef={firstBrowseItemRef}
+            onClose={closeBrowseMenu}
+            onHoverEnd={scheduleBrowseMenuClose}
+            onHoverStart={openBrowseMenu}
+            open={isBrowseMenuOpen}
+            pathname={pathname}
+          />
         </div>
       </motion.header>
 
-      {/* Browse backdrop */}
+      {/* Browse scrim (no full-screen blur or hover transform for 60fps smoothness) */}
       <AnimatePresence>
         {isBrowseMenuOpen && (
           <motion.button
             type="button"
             aria-label="Close browse menu"
-            className="fixed inset-0 z-40 hidden bg-black/20 backdrop-blur-sm lg:block"
+            className="fixed inset-0 z-40 hidden bg-black/45 hover:![transform:none] lg:block"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2, ease: softEase }}
+            transition={{ duration: 0.16, ease: softEase }}
             onClick={() => closeBrowseMenu()}
           />
         )}
@@ -433,7 +434,7 @@ export default function Navbar() {
         initial="hidden"
         animate={(fullNavIsHidden && !isDesktopIdle) ? 'visible' : 'hidden'}
         style={{ pointerEvents: (fullNavIsHidden && !isDesktopIdle) ? 'auto' : 'none' }}
-        className="fixed left-5 top-4 z-50 hidden items-center lg:flex"
+        className="fixed left-5 top-4 z-50 hidden items-center rounded-full border border-white/[0.1] bg-gradient-to-b from-[#111827]/95 to-[#0a1120]/95 px-3 py-1 shadow-[0_8px_32px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl lg:flex"
       >
         <NavBrand pathname={pathname} compact />
       </motion.div>
@@ -475,7 +476,14 @@ export default function Navbar() {
       {/* ═══════════════════════════════════════════════════════════
        *  MOBILE: Brand + hamburger → drawer
        * ═══════════════════════════════════════════════════════════ */}
-      <header className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-4 pt-3 lg:hidden">
+      <header
+        className={cn(
+          'fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-4 py-3 transition-all duration-300 lg:hidden',
+          isScrolled
+            ? 'border-b border-white/[0.06] bg-[#02050b]/85 backdrop-blur-xl shadow-[0_8px_30px_rgba(0,0,0,0.35)]'
+            : 'bg-transparent'
+        )}
+      >
         <NavBrand pathname={pathname} />
         <motion.button
           type="button"

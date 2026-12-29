@@ -25,13 +25,15 @@ function getSafeRedirect(callbackUrl?: string) {
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const [session, params] = await Promise.all([getServerAuthSession(), searchParams]);
 
+  const redirectPath = getSafeRedirect(params?.callbackUrl);
+
   if (session?.user) {
-    redirect(getSafeRedirect(params?.callbackUrl));
+    redirect(redirectPath);
   }
 
   return (
     <Suspense fallback={<div className="flex min-h-[100dvh] items-center justify-center bg-[#030712]"><div className="h-8 w-8 animate-spin rounded-full border-2 border-white/10 border-t-[#4f8dfd]" /></div>}>
-      <TerminalAuth mode="login" />
+      <TerminalAuth mode="login" redirectPath={redirectPath} />
     </Suspense>
   );
 }
