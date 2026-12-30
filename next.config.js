@@ -21,6 +21,11 @@ const nextConfig = {
   reactStrictMode: true,
   devIndicators: false,
   outputFileTracingRoot: __dirname,
+  outputFileTracingIncludes: {
+    '/privacy': ['./src/content/**'],
+    '/terms': ['./src/content/**'],
+    '/cookies': ['./src/content/**'],
+  },
   async headers() {
     return [
       {
