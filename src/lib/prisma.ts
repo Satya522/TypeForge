@@ -6,8 +6,27 @@ declare global {
   var prisma: PrismaClient | undefined;
 }
 
+const rawDatabaseUrl = process.env.DATABASE_URL ?? '';
+const isSupabasePooler = rawDatabaseUrl.includes('supabase.com');
+
+function buildPoolConnectionString(url: string) {
+  if (!isSupabasePooler || !url) return url;
+  try {
+    const parsed = new URL(url);
+    if (!parsed.searchParams.has('uselibpqcompat') && !parsed.searchParams.has('sslmode')) {
+      parsed.searchParams.set('sslmode', 'require');
+      parsed.searchParams.set('uselibpqcompat', 'true');
+    } else if (parsed.searchParams.get('sslmode') === 'require' && !parsed.searchParams.has('uselibpqcompat')) {
+      parsed.searchParams.set('uselibpqcompat', 'true');
+    }
+    return parsed.toString();
+  } catch {
+    return url;
+  }
+}
+
 const adapter = new PrismaPg({
-  connectionString: process.env.DATABASE_URL,
+  connectionString: buildPoolConnectionString(rawDatabaseUrl),
 });
 
 const prisma = global.prisma || new PrismaClient({ adapter });
