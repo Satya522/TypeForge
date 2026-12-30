@@ -4,6 +4,7 @@ import Footer from '@/components/Footer';
 import Link from 'next/link';
 import RoadmapClient from './RoadmapClient';
 import { Sparkles } from 'lucide-react';
+import { hasPassedLesson } from '@/lib/curriculum';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
@@ -49,9 +50,9 @@ export default async function MapPage() {
     const lessons = path.lessons.map((lesson, index) => {
       totalLessons++;
       const progress = progressMap[lesson.id];
-      const isCompleted = !!progress?.completed;
+      const isCompleted = hasPassedLesson(progress);
       const prevLesson = index > 0 ? path.lessons[index - 1] : null;
-      const isUnlocked = !userId || index === 0 || (prevLesson && !!progressMap[prevLesson.id]?.completed);
+      const isUnlocked = !userId || index === 0 || (prevLesson && hasPassedLesson(progressMap[prevLesson.id]));
 
       if (isCompleted) {
         completedCount++;

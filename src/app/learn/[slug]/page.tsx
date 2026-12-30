@@ -3,8 +3,9 @@ import prisma from '@/lib/prisma';
 import Footer from '@/components/Footer';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Lock, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Hand, Lock, ShieldCheck, Sparkles } from 'lucide-react';
 import type { Metadata } from 'next';
+import { LESSON_PASS_ACCURACY, hasPassedLesson } from '@/lib/curriculum';
 
 interface LearnPathPageProps {
   params: Promise<{ slug: string }>;
@@ -17,7 +18,7 @@ export async function generateMetadata({ params }: LearnPathPageProps): Promise<
   const label = slug.charAt(0).toUpperCase() + slug.slice(1);
   return {
     title: `${label} Path`,
-    description: `Structured ${label.toLowerCase()} typing lessons and precision drills on TypeForge.`,
+    description: `Structured ${label.toLowerCase()} typing lessons with 95%+ accuracy mastery gating on TypeForge.`,
   };
 }
 
@@ -31,13 +32,15 @@ export default async function LearnPathPage({ params }: LearnPathPageProps) {
 
   const session = await getServerAuthSession();
   const userId = session?.user?.id;
-  let progressMap: Record<string, { completed?: boolean }> = {};
+  let progressMap: Record<string, { completed?: boolean; wpm?: number | null; accuracy?: number | null }> = {};
   if (userId) {
     const progresses = await prisma.userLessonProgress.findMany({
       where: { userId, lessonId: { in: path.lessons.map((l) => l.id) } },
     });
     progressMap = Object.fromEntries(progresses.map((p) => [p.lessonId, p]));
   }
+
+  const completedCount = path.lessons.filter((l) => hasPassedLesson(progressMap[l.id])).length;
 
   return (
     <>
@@ -56,8 +59,14 @@ export default async function LearnPathPage({ params }: LearnPathPageProps) {
 
           <div className="mb-10 flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.08] pb-8">
             <div>
-              <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-[#4f8dfd]/30 bg-[#4f8dfd]/10 px-3 py-1 font-code text-[11px] uppercase tracking-[0.2em] text-[#4f8dfd]">
-                {path.difficulty} Curriculum
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-2 rounded-full border border-[#4f8dfd]/30 bg-[#4f8dfd]/10 px-3 py-1 font-code text-[11px] uppercase tracking-[0.2em] text-[#4f8dfd]">
+                  {path.difficulty} Curriculum
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#00d4b8]/30 bg-[#00d4b8]/10 px-3 py-1 font-code text-[11px] text-[#00d4b8]">
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  {LESSON_PASS_ACCURACY}%+ Accuracy Unlock Gate
+                </span>
               </div>
               <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
                 {path.title} Path
@@ -68,7 +77,15 @@ export default async function LearnPathPage({ params }: LearnPathPageProps) {
                 </p>
               )}
             </div>
-            {!userId && (
+
+            {userId ? (
+              <div className="rounded-xl border border-white/[0.08] bg-[#060b16] px-4 py-2.5 text-right">
+                <p className="font-code text-[10px] uppercase tracking-widest text-slate-500">Path Progress</p>
+                <p className="font-code text-base font-bold text-[#00d4b8]">
+                  {completedCount} / {path.lessons.length} mastered
+                </p>
+              </div>
+            ) : (
               <Link
                 href={`/login?callbackUrl=/learn/${encodeURIComponent(path.slug)}`}
                 className="inline-flex items-center gap-2 rounded-full border border-[#00d4b8]/30 bg-[#00d4b8]/10 px-4 py-2 text-xs font-semibold text-[#00d4b8] transition-colors hover:bg-[#00d4b8]/20"
@@ -82,7 +99,8 @@ export default async function LearnPathPage({ params }: LearnPathPageProps) {
           <div className="space-y-4">
             {path.lessons.map((lesson, index) => {
               const progress = progressMap[lesson.id];
-              const unlocked = !userId || index === 0 || !!progressMap[path.lessons[index - 1].id];
+              const passed = hasPassedLesson(progress);
+              const unlocked = !userId || index === 0 || hasPassedLesson(progressMap[path.lessons[index - 1].id]);
               return (
                 <div
                   key={lesson.id}
@@ -91,7 +109,7 @@ export default async function LearnPathPage({ params }: LearnPathPageProps) {
                   <div className="min-w-0">
                     <div className="mb-1 flex flex-wrap items-center gap-2.5">
                       <span className="font-code text-xs text-slate-500">
-                        0{index + 1}
+                        {String(index + 1).padStart(2, '0')}
                       </span>
                       <h2 className="text-lg font-semibold text-white">{lesson.title}</h2>
                       <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 font-code text-[10px] uppercase tracking-wider text-slate-400">
@@ -101,27 +119,40 @@ export default async function LearnPathPage({ params }: LearnPathPageProps) {
                     <p className="text-sm text-slate-400">
                       {lesson.description || 'Structured typing lesson.'}
                     </p>
-                    <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-slate-500">
+                    <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
                       <span className="inline-flex items-center gap-1">
                         <Clock className="h-3.5 w-3.5" />
                         {Math.max(1, Math.round((lesson.estimatedTime || 60) / 60))} min
                       </span>
-                      <span>Keys: <span className="font-code text-slate-300">{lesson.targetKeys}</span></span>
+                      <span>
+                        Keys: <span className="font-code text-slate-300">{lesson.targetKeys}</span>
+                      </span>
+                      {lesson.targetFingers && (
+                        <span className="inline-flex items-center gap-1 text-slate-400">
+                          <Hand className="h-3.5 w-3.5 text-[#4f8dfd]" />
+                          {lesson.targetFingers}
+                        </span>
+                      )}
+                      {progress?.wpm != null && progress?.accuracy != null && (
+                        <span className="font-code text-[#00d4b8]">
+                          Best: {Math.round(progress.wpm)} WPM · {Math.round(progress.accuracy)}%
+                        </span>
+                      )}
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-3">
-                    {progress?.completed ? (
+                    {passed ? (
                       <Link
                         href={`/lesson/${lesson.slug}`}
                         className="inline-flex items-center gap-1.5 rounded-full border border-[#00d4b8]/35 bg-[#00d4b8]/10 px-4 py-2 text-xs font-semibold text-[#00d4b8] transition-colors hover:bg-[#00d4b8]/20"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
-                        Completed · Replay
+                        Mastered · Replay
                       </Link>
                     ) : !unlocked ? (
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.03] px-4 py-2 text-xs font-medium text-slate-500">
                         <Lock className="h-3.5 w-3.5" />
-                        Complete previous lesson
+                        Pass prev at {LESSON_PASS_ACCURACY}%+
                       </span>
                     ) : (
                       <Link

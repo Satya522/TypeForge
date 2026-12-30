@@ -4,8 +4,9 @@ import { getServerAuthSession } from '@/lib/auth';
 import Link from 'next/link';
 import Footer from '@/components/Footer';
 import MicroLessonClient from '@/components/MicroLessonClient';
-import { ArrowLeft, Sparkles } from 'lucide-react';
+import { ArrowLeft, Hand, ShieldCheck, Sparkles } from 'lucide-react';
 import type { Metadata } from 'next';
+import { LESSON_PASS_ACCURACY } from '@/lib/curriculum';
 
 interface LessonPageProps {
   params: Promise<{ slug: string }>;
@@ -31,7 +32,16 @@ export default async function LessonPage({ params }: LessonPageProps) {
   const lesson = await prisma.lesson.findUnique({
     where: { slug },
     include: {
-      lessonPath: { select: { slug: true, title: true } },
+      lessonPath: {
+        select: {
+          slug: true,
+          title: true,
+          lessons: {
+            orderBy: { order: 'asc' },
+            select: { slug: true, title: true, order: true },
+          },
+        },
+      },
       contentBlocks: { orderBy: { order: 'asc' } },
     },
   });
@@ -39,10 +49,9 @@ export default async function LessonPage({ params }: LessonPageProps) {
     notFound();
   }
 
-  const instructions = lesson.instructions;
-  const title = lesson.title;
-  const targetKeys = lesson.targetKeys;
-  const xpReward = lesson.xpReward;
+  const nextLessonRecord =
+    lesson.lessonPath?.lessons.find((l) => l.order > lesson.order) ?? null;
+
   const blocks = lesson.contentBlocks.map((block) => ({ id: block.id, content: block.content }));
 
   return (
@@ -57,18 +66,30 @@ export default async function LessonPage({ params }: LessonPageProps) {
             className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:border-[#4f8dfd]/40 hover:text-white"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            {lesson.lessonPath ? `Back to ${lesson.lessonPath.title}` : 'Back to Learn'}
+            {lesson.lessonPath ? `Back to ${lesson.lessonPath.title} Path` : 'Back to Learn'}
           </Link>
 
           <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
             <div>
-              <h1 className="text-3xl font-bold tracking-tight text-white">{title}</h1>
-              <p className="mt-2 text-sm text-slate-400">{instructions}</p>
-              {targetKeys && (
-                <p className="mt-3 inline-flex items-center gap-2 rounded-full border border-[#4f8dfd]/25 bg-[#4f8dfd]/10 px-3 py-1 font-code text-xs uppercase text-[#8ab4ff]">
-                  Target Keys: {targetKeys}
-                </p>
-              )}
+              <h1 className="text-3xl font-bold tracking-tight text-white">{lesson.title}</h1>
+              <p className="mt-2 max-w-2xl text-sm text-slate-400">{lesson.instructions}</p>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                {lesson.targetKeys && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#4f8dfd]/25 bg-[#4f8dfd]/10 px-3 py-1 font-code text-xs uppercase text-[#8ab4ff]">
+                    Target Keys: {lesson.targetKeys}
+                  </span>
+                )}
+                {lesson.targetFingers && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#a78bfa]/25 bg-[#a78bfa]/10 px-3 py-1 font-code text-xs text-[#c4b5fd]">
+                    <Hand className="h-3.5 w-3.5" />
+                    {lesson.targetFingers}
+                  </span>
+                )}
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#00d4b8]/25 bg-[#00d4b8]/10 px-3 py-1 font-code text-xs text-[#00d4b8]">
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  {LESSON_PASS_ACCURACY}%+ Unlock Gate
+                </span>
+              </div>
             </div>
             {!session?.user?.id && (
               <Link
@@ -76,12 +97,18 @@ export default async function LessonPage({ params }: LessonPageProps) {
                 className="inline-flex items-center gap-2 rounded-full border border-[#00d4b8]/30 bg-[#00d4b8]/10 px-4 py-2 text-xs font-semibold text-[#00d4b8] transition-colors hover:bg-[#00d4b8]/20"
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                Sign in to claim +{xpReward} XP
+                Sign in to claim +{lesson.xpReward} XP
               </Link>
             )}
           </div>
 
-          <MicroLessonClient blocks={blocks} lessonId={lesson.id} xpReward={xpReward} />
+          <MicroLessonClient
+            blocks={blocks}
+            lessonId={lesson.id}
+            xpReward={lesson.xpReward}
+            pathSlug={lesson.lessonPath?.slug}
+            nextLesson={nextLessonRecord ? { slug: nextLessonRecord.slug, title: nextLessonRecord.title } : null}
+          />
         </div>
       </main>
       <Footer />

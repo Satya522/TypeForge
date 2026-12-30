@@ -4,6 +4,7 @@ import prisma from '@/lib/prisma';
 import { z } from 'zod';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { getClientIp } from '@/lib/request-security';
+import { LESSON_PASS_ACCURACY } from '@/lib/curriculum';
 
 const bodySchema = z.object({
   lessonId: z.string(),
@@ -35,28 +36,40 @@ export async function POST(req: NextRequest) {
 
     const { lessonId, wpm, rawWpm, accuracy, errors, duration, telemetry } = parsed.data;
     const userId = session.user.id;
-    // Update or create lesson progress
+    const passed = accuracy >= LESSON_PASS_ACCURACY;
+    const newStars = accuracy >= 98 ? 3 : accuracy >= LESSON_PASS_ACCURACY ? 2 : 0;
+
+    const existing = await prisma.userLessonProgress.findUnique({
+      where: { userId_lessonId: { userId, lessonId } },
+    });
+
+    const isCompleted = Boolean(existing?.completed || passed);
+    const bestWpm = Math.max(existing?.wpm ?? 0, wpm);
+    const bestAccuracy = Math.max(existing?.accuracy ?? 0, accuracy);
+    const bestStars = Math.max(existing?.stars ?? 0, newStars);
+
     await prisma.userLessonProgress.upsert({
       where: { userId_lessonId: { userId, lessonId } },
       update: {
-        completed: true,
-        wpm,
-        accuracy,
+        completed: isCompleted,
+        stars: bestStars,
+        wpm: bestWpm,
+        accuracy: bestAccuracy,
         attempts: { increment: 1 },
-        completedAt: new Date(),
+        completedAt: passed ? new Date() : existing?.completedAt ?? null,
       },
       create: {
         userId,
         lessonId,
-        completed: true,
-        stars: accuracy >= 95 ? 3 : accuracy >= 85 ? 2 : 1,
+        completed: passed,
+        stars: newStars,
         wpm,
         accuracy,
         attempts: 1,
-        completedAt: new Date(),
+        completedAt: passed ? new Date() : null,
       },
     });
-    // Create practice session record of type LESSON
+
     await prisma.practiceSession.create({
       data: {
         userId,
@@ -66,7 +79,7 @@ export async function POST(req: NextRequest) {
         wpm,
         rawWpm,
         accuracy,
-        consistency: accuracy, // simplistic; later compute real consistency
+        consistency: accuracy,
         totalErrors: errors,
         correctedErrors: 0,
         uncorrectedErrors: errors,
@@ -76,13 +89,13 @@ export async function POST(req: NextRequest) {
         typingTelemetry: telemetry ?? undefined,
       },
     });
-    // Update daily stats
+
     const today = new Date();
     const date = new Date(today.getFullYear(), today.getMonth(), today.getDate());
     await prisma.dailyStat.upsert({
       where: { userId_date: { userId, date } },
       update: {
-        lessonsCompleted: { increment: 1 },
+        lessonsCompleted: { increment: passed ? 1 : 0 },
         totalTimePracticed: { increment: duration / 1000 },
         practiceSessions: { increment: 1 },
         averageWpm: { increment: wpm },
@@ -91,14 +104,22 @@ export async function POST(req: NextRequest) {
       create: {
         userId,
         date,
-        lessonsCompleted: 1,
+        lessonsCompleted: passed ? 1 : 0,
         practiceSessions: 1,
         totalTimePracticed: duration / 1000,
         averageWpm: wpm,
         averageAccuracy: accuracy,
       },
     });
-    return NextResponse.json({ message: 'Saved' });
+
+    return NextResponse.json({
+      message: passed
+        ? 'Lesson mastered!'
+        : `Accuracy ${accuracy}% is below ${LESSON_PASS_ACCURACY}%. Retry to unlock the next lesson.`,
+      passed,
+      requiredAccuracy: LESSON_PASS_ACCURACY,
+      stars: bestStars,
+    });
   } catch (error) {
     console.error('[Lesson] Save failed:', error);
     return NextResponse.json({ error: 'Failed to save lesson stats' }, { status: 500 });
