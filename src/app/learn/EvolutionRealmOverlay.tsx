@@ -315,6 +315,21 @@ export default function EvolutionRealmOverlay({
 
   if (!mounted) return null;
 
+  const masteredCount = masteredIds.length;
+  const ascensionRank =
+    masteredCount >= 10
+      ? { title: 'True Dragon · Raphael Core', next: 'Maximum Ascension Reached', color: 'text-amber-300', bar: 'from-amber-400 to-fuchsia-400' }
+      : masteredCount >= 7
+        ? { title: 'True Demon Lord · Harvest Festival', next: `${10 - masteredCount} skills to True Dragon`, color: 'text-fuchsia-300', bar: 'from-fuchsia-400 to-cyan-400' }
+        : masteredCount >= 4
+          ? { title: 'Demon Lord Seed · Awakening', next: `${7 - masteredCount} skills to True Demon Lord`, color: 'text-indigo-300', bar: 'from-indigo-400 to-purple-400' }
+          : masteredCount >= 2
+            ? { title: 'Tempest Tactician · Unique Tier', next: `${4 - masteredCount} skills to Demon Lord Seed`, color: 'text-cyan-300', bar: 'from-cyan-400 to-indigo-400' }
+            : { title: 'Slime · Basic Vessel', next: `${2 - masteredCount} skills to Tempest Tactician`, color: 'text-emerald-300', bar: 'from-emerald-400 to-cyan-400' };
+
+  const magiculeXp = UNIQUE_SKILLS.filter((s) => masteredIds.includes(s.id)).reduce((sum, s) => sum + s.xpReward, 0);
+  const recommendedSkill = UNIQUE_SKILLS.find((s) => !masteredIds.includes(s.id)) ?? UNIQUE_SKILLS[0];
+
   const overlayContent = (
     <AnimatePresence>
       {isOpen && (
@@ -394,6 +409,57 @@ export default function EvolutionRealmOverlay({
                 >
                   Unlock legendary abilities and game-changing passives. All skills enforce a strict <span className="text-white font-bold tracking-wide">&ge;97% accuracy</span> anomaly threshold.
                 </motion.p>
+              </div>
+
+              {/* Rimuru Ascension Tier + Raphael // Great Sage Advisor */}
+              <div className="mb-10 grid gap-4 md:grid-cols-2">
+                <div className="rounded-2xl border border-white/[0.08] bg-[#060912]/90 p-5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-zinc-500">
+                      Rimuru Ascension Rank
+                    </span>
+                    <span className="font-mono text-xs font-bold text-amber-300">
+                      {magiculeXp.toLocaleString()} Magicule XP
+                    </span>
+                  </div>
+                  <p className={cn("mt-2 text-lg font-bold tracking-tight", ascensionRank.color)}>
+                    {ascensionRank.title}
+                  </p>
+                  <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-white/[0.06]">
+                    <div
+                      className={cn("h-full rounded-full bg-gradient-to-r transition-all duration-500", ascensionRank.bar)}
+                      style={{ width: `${Math.max(6, (masteredCount / UNIQUE_SKILLS.length) * 100)}%` }}
+                    />
+                  </div>
+                  <div className="mt-2 flex items-center justify-between text-[11px] text-zinc-400">
+                    <span>{masteredCount} / {UNIQUE_SKILLS.length} Unique Skills Awakened</span>
+                    <span>{ascensionRank.next}</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-col justify-between gap-3 rounded-2xl border border-cyan-500/20 bg-[#050d16]/90 p-5 sm:flex-row sm:items-center">
+                  <div className="min-w-0">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-cyan-400">
+                      <Brain className="h-3.5 w-3.5" />
+                      Raphael // Notice
+                    </span>
+                    <p className="mt-1.5 text-sm font-semibold text-white">
+                      {masteredCount >= UNIQUE_SKILLS.length
+                        ? 'All Unique Skills assimilated. Re-challenge any skill for pure flow.'
+                        : `Recommended next evolution: ${recommendedSkill.name}`}
+                    </p>
+                    <p className="mt-0.5 line-clamp-1 text-xs text-zinc-400">
+                      {recommendedSkill.description}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedSkill(recommendedSkill)}
+                    className="shrink-0 rounded-full bg-cyan-500 px-4 py-2 font-mono text-xs font-bold uppercase tracking-wider text-slate-950 transition hover:bg-cyan-400"
+                  >
+                    Analyze &amp; Launch
+                  </button>
+                </div>
               </div>
 
               {/* Staggered Skills Grid */}

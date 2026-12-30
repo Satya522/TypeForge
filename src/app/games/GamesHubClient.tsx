@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import {
   CloudLightning, Gauge, ShieldAlert, Terminal, Leaf,
   Crosshair, Zap, BrainCircuit, Headphones, Command,
-  Gamepad2, X, Keyboard
+  Gamepad2, X, Keyboard, Sparkles
 } from 'lucide-react';
 import LetterGame from '@/components/LetterGame';
 import NeonSprintGame from '@/components/NeonSprintGame';
@@ -16,6 +16,7 @@ import ZenGardenGame from '@/components/ZenGardenGame';
 import SyntaxShooterGame from '@/components/SyntaxShooterGame';
 import MemoryMatrixGame from '@/components/MemoryMatrixGame';
 import TypeRacerGame from '@/components/TypeRacerGame';
+import PredatorBossGame from '@/components/PredatorBossGame';
 
 const GAMES = [
   {
@@ -127,6 +128,17 @@ const GAMES = [
     color: 'text-teal-400',
     bg: 'bg-teal-400/10',
     border: 'hover:border-teal-400/30'
+  },
+  {
+    id: 'predator-boss',
+    title: 'Predator Boss',
+    description: 'Rimuru Raid Mode: Devour threat waves to charge Black Flame, Thought Accel & Uriel Shield.',
+    icon: Sparkles,
+    image: '',
+    status: 'online',
+    color: 'text-purple-400',
+    bg: 'bg-purple-500/15',
+    border: 'hover:border-purple-400/40'
   }
 ];
 
@@ -135,6 +147,7 @@ const KEYDOWN_ONLY_GAMES = new Set([
   'cyber-defend',
   'code-breaker',
   'terminal-hacker',
+  'predator-boss',
 ]);
 
 export default function GamesHubClient() {
@@ -232,6 +245,8 @@ export default function GamesHubClient() {
             <MemoryMatrixGame />
           ) : activeGame === 'type-racer' ? (
             <TypeRacerGame />
+          ) : activeGame === 'predator-boss' ? (
+            <PredatorBossGame />
           ) : (
             <div className="flex h-full w-full items-center justify-center">
               <div className="text-center text-gray-500">
