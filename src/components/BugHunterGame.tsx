@@ -93,6 +93,17 @@ const BUG_TICKETS: BugTicket[] = [
   },
 ];
 
+interface CircuitSpark {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  maxLife: number;
+  color: string;
+  size: number;
+}
+
 export default function BugHunterGame() {
   const [status, setStatus] = useState<'idle' | 'playing' | 'gameover'>('idle');
   const [timeLeft, setTimeLeft] = useState(75);
@@ -105,8 +116,24 @@ export default function BugHunterGame() {
   const [totalKeys, setTotalKeys] = useState(0);
   const [ticketClearedFlash, setTicketClearedFlash] = useState(false);
 
+  const stageRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   const playSound = useMechanicalSound(true);
   const ticket = BUG_TICKETS[ticketIndex % BUG_TICKETS.length];
+
+  const fxRef = useRef({
+    width: 900,
+    height: 550,
+    sparks: [] as CircuitSpark[],
+    botMood: 'scan' as 'scan' | 'happy' | 'error',
+    botMoodUntil: 0,
+    screenPulse: 0,
+    packets: Array.from({ length: 18 }, (_, idx) => ({
+      lane: idx,
+      progress: Math.random(),
+      speed: 0.0025 + Math.random() * 0.004,
+    })),
+  });
 
   const stateRef = useRef({
     status,
@@ -119,6 +146,177 @@ export default function BugHunterGame() {
     stateRef.current = { status, ticket, typedPatch, combo };
   }, [status, ticket, typedPatch, combo]);
 
+  const spawnPatchSparks = useCallback((color: string, count: number) => {
+    const fx = fxRef.current;
+    const cx = fx.width / 2;
+    const cy = fx.height * 0.52;
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 2 + Math.random() * 5;
+      fx.sparks.push({
+        x: cx + (Math.random() - 0.5) * 140,
+        y: cy,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 1.2,
+        life: 32,
+        maxLife: 32,
+        color,
+        size: 2 + Math.random() * 3,
+      });
+    }
+  }, []);
+
+  // 60FPS Cyber Circuit Canvas + Animated Code-Sentinel Companion Bot
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const container = stageRef.current;
+    if (!canvas || !container) return;
+
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = container.clientWidth || 800;
+      const h = container.clientHeight || 500;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      fxRef.current.width = w;
+      fxRef.current.height = h;
+      const ctx = canvas.getContext('2d');
+      if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    resize();
+    const ro = new ResizeObserver(resize);
+    ro.observe(container);
+
+    let rafId = 0;
+    const draw = (time: number) => {
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const fx = fxRef.current;
+      const { width: w, height: h } = fx;
+      const now = Date.now();
+      const mood = now < fx.botMoodUntil ? fx.botMood : 'scan';
+
+      ctx.clearRect(0, 0, w, h);
+
+      // 1. Cyber Circuit Traces + Traveling Data Packets
+      ctx.lineWidth = 1;
+      for (const p of fx.packets) {
+        p.progress = (p.progress + p.speed) % 1;
+        const y = ((p.lane + 0.5) / fx.packets.length) * h;
+        const x = p.progress * w;
+        ctx.strokeStyle = 'rgba(0, 212, 184, 0.06)';
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+
+        ctx.fillStyle = p.lane % 2 === 0 ? 'rgba(0, 212, 184, 0.45)' : 'rgba(79, 141, 253, 0.45)';
+        ctx.fillRect(x, y - 1, 14, 2);
+      }
+
+      // 2. Animated Code-Sentinel Companion Drone (Top-Right of Stage, away from text)
+      const botX = Math.max(80, w - 76);
+      const botY = 66 + Math.sin(time * 0.0035) * 6;
+      const botAccent = mood === 'happy' ? '#34d399' : mood === 'error' ? '#fb7185' : '#00d4b8';
+
+      ctx.save();
+      ctx.translate(botX, botY);
+
+      // Orbiting compiler ring
+      ctx.save();
+      ctx.rotate(time * 0.002);
+      ctx.strokeStyle = botAccent;
+      ctx.globalAlpha = 0.45;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 32, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // Drone Chassis
+      ctx.fillStyle = '#07111f';
+      ctx.strokeStyle = botAccent;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-22, -16, 44, 32, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      // Visor Eyes (^ ^ happy, X X error, glowing cyan scan)
+      ctx.strokeStyle = botAccent;
+      ctx.fillStyle = botAccent;
+      ctx.lineWidth = 2.2;
+      if (mood === 'happy') {
+        ctx.beginPath();
+        ctx.arc(-8, 1, 4, Math.PI, 0);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(8, 1, 4, Math.PI, 0);
+        ctx.stroke();
+      } else if (mood === 'error') {
+        ctx.beginPath();
+        ctx.moveTo(-11, -4); ctx.lineTo(-5, 2);
+        ctx.moveTo(-5, -4); ctx.lineTo(-11, 2);
+        ctx.moveTo(5, -4); ctx.lineTo(11, 2);
+        ctx.moveTo(11, -4); ctx.lineTo(5, 2);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(-8, -1, 3.2, 0, Math.PI * 2);
+        ctx.arc(8, -1, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Antenna Pip
+      ctx.beginPath();
+      ctx.moveTo(0, -16);
+      ctx.lineTo(0, -24);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, -26, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 3. Patch Sparks & Wave Pulse
+      if (fx.screenPulse > 0.04) {
+        ctx.save();
+        ctx.globalAlpha = fx.screenPulse * 0.25;
+        ctx.fillStyle = '#10b981';
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+        fx.screenPulse *= 0.85;
+      }
+
+      for (let i = fx.sparks.length - 1; i >= 0; i--) {
+        const s = fx.sparks[i];
+        s.x += s.vx;
+        s.y += s.vy;
+        s.vy += 0.12;
+        s.life -= 1;
+        const alpha = Math.max(0, s.life / s.maxLife);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.size * alpha, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        if (s.life <= 0) fx.sparks.splice(i, 1);
+      }
+
+      rafId = requestAnimationFrame(draw);
+    };
+
+    rafId = requestAnimationFrame(draw);
+    return () => {
+      cancelAnimationFrame(rafId);
+      ro.disconnect();
+    };
+  }, []);
+
   const startGame = () => {
     setTimeLeft(75);
     setTicketIndex(0);
@@ -128,6 +326,7 @@ export default function BugHunterGame() {
     setCombo(0);
     setMistakes(0);
     setTotalKeys(0);
+    fxRef.current.sparks = [];
     setStatus('playing');
     playSound('space');
   };
@@ -173,17 +372,26 @@ export default function BugHunterGame() {
 
       if (e.key !== expected) {
         playSound('error');
+        fxRef.current.botMood = 'error';
+        fxRef.current.botMoodUntil = Date.now() + 500;
+        spawnPatchSparks('#fb7185', 8);
         setMistakes((m) => m + 1);
         setCombo(0);
         return;
       }
 
       playSound('normal');
+      spawnPatchSparks('#00d4b8', 4);
       const next = curTyped + e.key;
       setTypedPatch(next);
 
       if (next === target) {
         playSound('space');
+        fxRef.current.botMood = 'happy';
+        fxRef.current.botMoodUntil = Date.now() + 900;
+        fxRef.current.screenPulse = 1;
+        spawnPatchSparks('#34d399', 26);
+
         const nextCombo = stateRef.current.combo + 1;
         setCombo(nextCombo);
         setBugsFixed((b) => b + 1);
@@ -200,14 +408,12 @@ export default function BugHunterGame() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [status, playSound]);
+  }, [status, playSound, spawnPatchSparks]);
 
   const accuracy = totalKeys > 0 ? Math.max(0, Math.round(((totalKeys - mistakes) / totalKeys) * 100)) : 100;
 
   return (
     <div className="relative flex h-full w-full select-none flex-col overflow-hidden bg-[#02050b] font-sans text-slate-100">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_20%,rgba(0,212,184,0.1),transparent_60%)]" />
-
       {/* Top HUD */}
       <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-[#040812]/90 px-4 py-3 pr-36 sm:px-6 lg:pr-32">
         <div className="flex items-center gap-3">
@@ -244,10 +450,12 @@ export default function BugHunterGame() {
         </div>
       </div>
 
-      {/* Main Code Diff Stage */}
-      <div className="relative z-10 mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center px-4 py-6 sm:px-8">
+      {/* Main 60fps Circuit Canvas + Code Diff Stage */}
+      <div ref={stageRef} className="relative z-10 flex flex-1 flex-col justify-center overflow-hidden px-4 py-6 sm:px-8">
+        <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
+
         {status === 'playing' && (
-          <div className="space-y-5">
+          <div className="relative z-20 mx-auto w-full max-w-4xl space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <span className="rounded-full border border-[#4f8dfd]/30 bg-[#4f8dfd]/10 px-3 py-1 font-code text-[11px] text-[#8ab4ff]">
@@ -262,12 +470,11 @@ export default function BugHunterGame() {
               </Button>
             </div>
 
-            {/* Code Snippet Diff Card */}
             <div
-              className={`overflow-x-auto rounded-2xl border p-5 font-code text-xs leading-relaxed transition-colors sm:text-sm ${
+              className={`overflow-x-auto rounded-2xl border p-5 font-code text-xs leading-relaxed backdrop-blur-md transition-colors sm:text-sm ${
                 ticketClearedFlash
-                  ? 'border-emerald-400 bg-emerald-950/30'
-                  : 'border-white/[0.1] bg-[#050a14]'
+                  ? 'border-emerald-400 bg-emerald-950/60'
+                  : 'border-white/[0.12] bg-[#050a14]/90'
               }`}
             >
               {ticket.contextBefore.map((line, i) => (
@@ -276,12 +483,10 @@ export default function BugHunterGame() {
                 </div>
               ))}
 
-              {/* Buggy line */}
               <div className="my-1.5 rounded bg-rose-500/15 px-2 py-1 text-rose-300 line-through decoration-rose-400/70">
                 - {ticket.buggyLine}
               </div>
 
-              {/* Clean patch line to type */}
               <div className="my-1.5 rounded border border-[#00d4b8]/35 bg-[#00d4b8]/10 px-2.5 py-2 whitespace-pre-wrap break-all">
                 <span className="mr-2 font-bold text-[#00d4b8]">+</span>
                 {ticket.fixedLine.split('').map((char, idx) => {
@@ -311,7 +516,7 @@ export default function BugHunterGame() {
               ))}
             </div>
 
-            <div className="flex items-center justify-between font-code text-xs text-slate-500">
+            <div className="flex items-center justify-between font-code text-xs text-slate-400">
               <span>Type the highlighted `+` patch line (+4s bonus per bug fixed)</span>
               <span>Accuracy: <strong className="text-[#00d4b8]">{accuracy}%</strong></span>
             </div>
@@ -326,9 +531,9 @@ export default function BugHunterGame() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="absolute inset-0 z-50 flex items-center justify-center bg-[#02050b]/92 p-4 backdrop-blur-xl"
+            className="absolute inset-0 z-50 flex items-center justify-center bg-[#02050b]/88 p-4 backdrop-blur-lg"
           >
-            <div className="w-full max-w-lg rounded-3xl border border-[#00d4b8]/30 bg-[#060b16] p-8 text-center shadow-2xl">
+            <div className="w-full max-w-lg rounded-3xl border border-[#00d4b8]/30 bg-[#060b16]/95 p-8 text-center shadow-2xl">
               {status === 'idle' ? (
                 <>
                   <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#00d4b8]/35 bg-[#00d4b8]/15 text-[#00d4b8]">
@@ -341,7 +546,7 @@ export default function BugHunterGame() {
                     BUG HUNTER
                   </h1>
                   <p className="mx-auto mt-3 max-w-md text-sm text-slate-400">
-                    Spot broken TypeScript, React, Python &amp; SQL lines and type ONLY the clean fix patch to resolve tickets before time expires.
+                    Spot broken TypeScript, React, Python &amp; SQL lines alongside your Sentinel Bot and deploy clean patches before the sprint ends.
                   </p>
                   <Button onClick={startGame} className="mt-8 w-full max-w-xs py-6 text-base font-bold">
                     <Play className="mr-2 h-5 w-5 fill-current" />

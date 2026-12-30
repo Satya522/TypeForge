@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Headphones, Play, RotateCcw, Trophy, Volume2, VolumeX, Zap } from 'lucide-react';
+import { Headphones, Play, RotateCcw, Trophy, Volume2, VolumeX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 const BEAT_WORDS = [
@@ -17,6 +17,17 @@ const BPM_OPTIONS = [
   { label: '126 BPM · House', bpm: 126 },
   { label: '144 BPM · Overdrive', bpm: 144 },
 ];
+
+interface BeatBurst {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  maxLife: number;
+  color: string;
+  size: number;
+}
 
 export default function RhythmTyperGame() {
   const [status, setStatus] = useState<'idle' | 'playing' | 'gameover'>('idle');
@@ -33,12 +44,23 @@ export default function RhythmTyperGame() {
 
   const [currentWord, setCurrentWord] = useState('synth');
   const [typedIndex, setTypedIndex] = useState(0);
-  const [beatPhase, setBeatPhase] = useState(0); // 0..1 within current beat
   const [judgement, setJudgement] = useState<{ label: string; color: string; id: number } | null>(null);
 
+  const stageRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const beatStartRef = useRef<number>(0);
   const lastBeatIndexRef = useRef<number>(-1);
+
+  const stageFxRef = useRef({
+    width: 900,
+    height: 550,
+    bursts: [] as BeatBurst[],
+    eqBars: Array.from({ length: 28 }, () => 0.2),
+    shockRing: 0,
+    shockColor: '#e879f9',
+  });
+
   const stateRef = useRef({
     status,
     currentWord,
@@ -66,6 +88,11 @@ export default function RhythmTyperGame() {
 
   const triggerBeatDrum = useCallback(
     (isStrong: boolean) => {
+      const fx = stageFxRef.current;
+      for (let i = 0; i < fx.eqBars.length; i++) {
+        fx.eqBars[i] = Math.min(1, 0.35 + Math.random() * (isStrong ? 0.65 : 0.45));
+      }
+
       if (stateRef.current.muted) return;
       const ctx = getAudio();
       if (!ctx) return;
@@ -99,6 +126,25 @@ export default function RhythmTyperGame() {
 
   const triggerKeyTone = useCallback(
     (tier: 'perfect' | 'great' | 'ok' | 'miss') => {
+      const fx = stageFxRef.current;
+      const color = tier === 'perfect' ? '#facc15' : tier === 'great' ? '#e879f9' : tier === 'ok' ? '#22d3ee' : '#fb7185';
+      fx.shockRing = 1;
+      fx.shockColor = color;
+      for (let i = 0; i < (tier === 'perfect' ? 20 : 10); i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 2 + Math.random() * 5;
+        fx.bursts.push({
+          x: fx.width / 2,
+          y: fx.height * 0.44,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          life: 28,
+          maxLife: 28,
+          color,
+          size: 2 + Math.random() * 3.5,
+        });
+      }
+
       if (stateRef.current.muted) return;
       const ctx = getAudio();
       if (!ctx) return;
@@ -139,6 +185,7 @@ export default function RhythmTyperGame() {
     getAudio();
     beatStartRef.current = performance.now();
     lastBeatIndexRef.current = -1;
+    stageFxRef.current.bursts = [];
     setTimeLeft(60);
     setScore(0);
     setCombo(0);
@@ -152,31 +199,193 @@ export default function RhythmTyperGame() {
     setStatus('playing');
   };
 
-  // Continuous RAF Beat Metronome
+  // 60FPS Canvas Stage: Synthwave Grid Highway + Audio-Reactive EQ + DJ Performer Avatar + Beat Notes
   useEffect(() => {
-    if (status !== 'playing') return;
-    let rafId = 0;
+    const canvas = canvasRef.current;
+    const container = stageRef.current;
+    if (!canvas || !container) return;
 
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = container.clientWidth || 800;
+      const h = container.clientHeight || 500;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      stageFxRef.current.width = w;
+      stageFxRef.current.height = h;
+      const ctx = canvas.getContext('2d');
+      if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    resize();
+    const ro = new ResizeObserver(resize);
+    ro.observe(container);
+
+    let rafId = 0;
     const tick = (now: number) => {
-      const beatMs = 60000 / stateRef.current.bpm;
-      const elapsed = now - beatStartRef.current;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const st = stateRef.current;
+      const fx = stageFxRef.current;
+      const { width: w, height: h } = fx;
+
+      const beatMs = 60000 / st.bpm;
+      const elapsed = st.status === 'playing' ? now - beatStartRef.current : now;
       const beatIdx = Math.floor(elapsed / beatMs);
       const phase = (elapsed % beatMs) / beatMs;
-      setBeatPhase(phase);
 
-      if (beatIdx > lastBeatIndexRef.current) {
+      if (st.status === 'playing' && beatIdx > lastBeatIndexRef.current) {
         lastBeatIndexRef.current = beatIdx;
         triggerBeatDrum(beatIdx % 2 === 0);
+      }
+
+      ctx.clearRect(0, 0, w, h);
+
+      // 1. Synthwave Sun + Perspective Cyber Highway (lower half)
+      const horizonY = h * 0.56;
+      const sunGrad = ctx.createRadialGradient(w / 2, horizonY, 10, w / 2, horizonY, 160);
+      sunGrad.addColorStop(0, 'rgba(217, 70, 239, 0.35)');
+      sunGrad.addColorStop(0.6, 'rgba(79, 141, 253, 0.14)');
+      sunGrad.addColorStop(1, 'transparent');
+      ctx.fillStyle = sunGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Equalizer Bars behind Horizon
+      const barCount = fx.eqBars.length;
+      const barSpan = Math.min(w * 0.85, 720);
+      const startX = (w - barSpan) / 2;
+      const barW = barSpan / barCount;
+      for (let i = 0; i < barCount; i++) {
+        fx.eqBars[i] = Math.max(0.08, fx.eqBars[i] * 0.93);
+        const bh = fx.eqBars[i] * 92;
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(232, 121, 249, 0.25)' : 'rgba(34, 211, 238, 0.25)';
+        ctx.fillRect(startX + i * barW + 2, horizonY - bh, Math.max(3, barW - 4), bh);
+      }
+
+      // Perspective Highway Lines
+      ctx.strokeStyle = 'rgba(217, 70, 239, 0.28)';
+      ctx.lineWidth = 1.2;
+      for (let i = -6; i <= 6; i++) {
+        ctx.beginPath();
+        ctx.moveTo(w / 2 + i * 24, horizonY);
+        ctx.lineTo(w / 2 + i * 165, h);
+        ctx.stroke();
+      }
+      for (let row = 0; row < 6; row++) {
+        const z = ((row / 6) + phase * (1 / 6)) % 1;
+        const y = horizonY + Math.pow(z, 1.8) * (h - horizonY);
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+
+      // 2. Animated Synth Performer / Holo-Avatar (Bottom Stage)
+      const djY = h - 42 - Math.abs(Math.sin(phase * Math.PI)) * 9;
+      ctx.save();
+      ctx.translate(w / 2, djY);
+      // Turntable Glow
+      ctx.fillStyle = 'rgba(34, 211, 238, 0.16)';
+      ctx.strokeStyle = 'rgba(34, 211, 238, 0.65)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(0, 14, 64, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Performer Head + Neon Headphones
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#e879f9';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, -14, 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Glowing Headphone Cups + Visor
+      ctx.fillStyle = '#22d3ee';
+      ctx.fillRect(-10, -17, 20, 4);
+      ctx.fillStyle = '#e879f9';
+      ctx.beginPath();
+      ctx.arc(-16, -14, 5, 0, Math.PI * 2);
+      ctx.arc(16, -14, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 3. Converging Beat Receptor Bars + Hit Ring (Center Stage)
+      if (st.status === 'playing') {
+        const receptorY = h * 0.44;
+        const span = Math.min(w * 0.72, 520);
+        const cx = w / 2;
+
+        // Track rail
+        ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx - span / 2, receptorY);
+        ctx.lineTo(cx + span / 2, receptorY);
+        ctx.stroke();
+
+        // Approaching Neon Beat Markers (Left & Right)
+        const offset = (1 - phase) * (span / 2);
+        for (const sign of [-1, 1]) {
+          const nx = cx + sign * offset;
+          ctx.beginPath();
+          ctx.arc(nx, receptorY, 7, 0, Math.PI * 2);
+          ctx.fillStyle = sign === -1 ? '#e879f9' : '#22d3ee';
+          ctx.fill();
+        }
+
+        // Central Receptor Target
+        const beatWindow = Math.min(phase, 1 - phase) < 0.22;
+        ctx.beginPath();
+        ctx.arc(cx, receptorY, beatWindow ? 20 : 16, 0, Math.PI * 2);
+        ctx.strokeStyle = beatWindow ? '#facc15' : 'rgba(255,255,255,0.35)';
+        ctx.lineWidth = beatWindow ? 3 : 1.8;
+        ctx.stroke();
+
+        if (fx.shockRing > 0.05) {
+          ctx.save();
+          ctx.globalAlpha = fx.shockRing;
+          ctx.strokeStyle = fx.shockColor;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(cx, receptorY, 18 + (1 - fx.shockRing) * 44, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+          fx.shockRing *= 0.88;
+        }
+      }
+
+      // 4. Hit Spark Particles
+      for (let i = fx.bursts.length - 1; i >= 0; i--) {
+        const p = fx.bursts[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= 1;
+        const alpha = Math.max(0, p.life / p.maxLife);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * alpha, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        if (p.life <= 0) fx.bursts.splice(i, 1);
       }
 
       rafId = requestAnimationFrame(tick);
     };
 
     rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
-  }, [status, triggerBeatDrum]);
+    return () => {
+      cancelAnimationFrame(rafId);
+      ro.disconnect();
+    };
+  }, [triggerBeatDrum]);
 
-  // 60s Round Timer
   useEffect(() => {
     if (status !== 'playing') return;
     const timer = setInterval(() => {
@@ -191,7 +400,6 @@ export default function RhythmTyperGame() {
     return () => clearInterval(timer);
   }, [status]);
 
-  // Unified Keydown Input
   useEffect(() => {
     if (status !== 'playing') return;
 
@@ -252,20 +460,10 @@ export default function RhythmTyperGame() {
   }, [status, triggerKeyTone, pickNextWord]);
 
   const multiplier = Math.min(4, 1 + Math.floor(combo / 8));
-  const beatGlow = beatPhase < 0.2 || beatPhase > 0.85;
   const perfectRate = totalHits > 0 ? Math.round((perfectHits / totalHits) * 100) : 100;
 
   return (
     <div className="relative flex h-full w-full select-none flex-col overflow-hidden bg-[#04030c] font-sans text-slate-100">
-      <div
-        className="pointer-events-none absolute inset-0 transition-opacity duration-150"
-        style={{
-          background: beatGlow
-            ? 'radial-gradient(circle at 50% 45%, rgba(217,70,239,0.2), transparent 62%)'
-            : 'radial-gradient(circle at 50% 45%, rgba(79,141,253,0.12), transparent 65%)',
-        }}
-      />
-
       {/* Top HUD */}
       <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-[#060412]/90 px-4 py-3 pr-36 sm:px-6 lg:pr-32">
         <div className="flex items-center gap-3">
@@ -310,12 +508,13 @@ export default function RhythmTyperGame() {
         </div>
       </div>
 
-      {/* Main Beat Stage */}
-      <div className="relative z-10 flex flex-1 flex-col items-center justify-center px-6">
+      {/* Main 60fps Stage */}
+      <div ref={stageRef} className="relative z-10 flex flex-1 flex-col items-center justify-center overflow-hidden px-6">
+        <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
+
         {status === 'playing' && (
-          <>
-            {/* Beat Judgement Feedback */}
-            <div className="mb-6 h-7">
+          <div className="relative z-20 flex flex-col items-center -mt-20 sm:-mt-28">
+            <div className="mb-4 h-7">
               <AnimatePresence mode="wait">
                 {judgement && (
                   <motion.span
@@ -331,27 +530,7 @@ export default function RhythmTyperGame() {
               </AnimatePresence>
             </div>
 
-            {/* Converging Beat Receptor Bar */}
-            <div className="relative mb-10 flex h-12 w-full max-w-lg items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-[#080616]/90">
-              <div
-                className="absolute left-0 h-3 w-3 rounded-full bg-fuchsia-400 shadow-[0_0_12px_#e879f9]"
-                style={{ left: `${beatPhase * 50}%`, transform: 'translateX(-50%)' }}
-              />
-              <div
-                className="absolute right-0 h-3 w-3 rounded-full bg-cyan-400 shadow-[0_0_12px_#22d3ee]"
-                style={{ right: `${beatPhase * 50}%`, transform: 'translateX(50%)' }}
-              />
-              <div
-                className={`h-8 w-8 rounded-full border-2 transition-transform duration-75 ${
-                  beatGlow
-                    ? 'scale-110 border-amber-300 bg-fuchsia-500/35 shadow-[0_0_24px_rgba(232,121,249,0.8)]'
-                    : 'scale-95 border-white/25 bg-white/[0.04]'
-                }`}
-              />
-            </div>
-
-            {/* Word Display */}
-            <div className="flex flex-wrap justify-center gap-1 font-code text-4xl font-black tracking-[0.12em] sm:text-6xl">
+            <div className="flex flex-wrap justify-center gap-1 rounded-2xl border border-white/10 bg-[#050312]/75 px-6 py-4 font-code text-4xl font-black tracking-[0.12em] backdrop-blur-md sm:text-6xl">
               {currentWord.split('').map((char, idx) => {
                 const done = idx < typedIndex;
                 const active = idx === typedIndex;
@@ -360,10 +539,10 @@ export default function RhythmTyperGame() {
                     key={idx}
                     className={`rounded-md px-1 transition-all duration-75 ${
                       done
-                        ? 'text-fuchsia-300 drop-shadow-[0_0_12px_rgba(232,121,249,0.7)]'
+                        ? 'text-fuchsia-300 drop-shadow-[0_0_12px_rgba(232,121,249,0.8)]'
                         : active
                           ? 'scale-110 border-b-4 border-cyan-400 text-white'
-                          : 'text-slate-600'
+                          : 'text-slate-500'
                     }`}
                   >
                     {char.toUpperCase()}
@@ -372,10 +551,10 @@ export default function RhythmTyperGame() {
               })}
             </div>
 
-            <p className="mt-8 font-code text-xs uppercase tracking-[0.22em] text-slate-500">
-              Hit keys as the neon orbs converge · Words Cleared: {wordsDone}
+            <p className="mt-24 font-code text-xs uppercase tracking-[0.22em] text-slate-400">
+              Sync keystrokes with the beat ring · Words Cleared: {wordsDone}
             </p>
-          </>
+          </div>
         )}
       </div>
 
@@ -386,9 +565,9 @@ export default function RhythmTyperGame() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="absolute inset-0 z-50 flex items-center justify-center bg-[#04030c]/92 p-4 backdrop-blur-xl"
+            className="absolute inset-0 z-50 flex items-center justify-center bg-[#04030c]/88 p-4 backdrop-blur-lg"
           >
-            <div className="w-full max-w-lg rounded-3xl border border-fuchsia-500/30 bg-[#090617] p-8 text-center shadow-2xl">
+            <div className="w-full max-w-lg rounded-3xl border border-fuchsia-500/30 bg-[#090617]/95 p-8 text-center shadow-2xl">
               {status === 'idle' ? (
                 <>
                   <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-fuchsia-400/35 bg-fuchsia-500/15 text-fuchsia-300">
@@ -401,7 +580,7 @@ export default function RhythmTyperGame() {
                     RHYTHM TYPER
                   </h1>
                   <p className="mx-auto mt-3 max-w-md text-sm text-slate-400">
-                    Time your keystrokes with the converging synth pulse to unlock up to <strong>4x beat multipliers</strong>.
+                    Ride the neon synthwave highway and strike keys on the beat pulse to charge <strong>4x multipliers</strong>.
                   </p>
 
                   <div className="mt-6 flex flex-wrap justify-center gap-2">
