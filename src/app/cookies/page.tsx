@@ -1,51 +1,101 @@
-import LegalLayout from '@/components/LegalLayout';
+import LegalLayout, { LegalSection, LegalSummaryItem } from '@/components/LegalLayout';
 
 export const metadata = {
   title: 'Cookie Policy',
-  description: 'How we use cookies to power your typing experience.',
+  description: 'Breakdown of essential authentication cookies and local browser storage used by TypeForge.',
 };
 
+const SUMMARY: LegalSummaryItem[] = [
+  {
+    label: 'Ad & Retargeting',
+    value: '0 Advertising Cookies',
+    note: 'No third-party ad networks, behavioral pixels, or cross-site tracking scripts.',
+  },
+  {
+    label: 'Authentication',
+    value: 'HTTP-Only Session',
+    note: 'Strictly functional cookies managed by NextAuth to keep your login secure.',
+  },
+  {
+    label: 'Preferences',
+    value: 'Local Browser Storage',
+    note: 'Mechanical audio toggles, fonts, and themes stay locally on your device.',
+  },
+];
+
+const METADATA = [
+  { label: 'Third-Party Ads', value: 'None' },
+  { label: 'Auth Cookies', value: 'Strict / Essential' },
+  { label: 'Local Storage', value: 'Theme & Sound' },
+];
+
 export default function CookiesPage() {
-  const sections = [
+  const sections: LegalSection[] = [
     {
-      title: "1. What is a Cookie?",
+      title: '1. Why Cookies Exist Here',
       content: (
         <>
           <p>
-            No, not the chocolate chip kind. A cookie is a tiny text file saved in your browser when you visit a website. It helps the site remember things about you—like the fact that you're logged in, or your preferred theme settings.
+            A browser cookie is a small key-value record stored on your device when you visit a site. On TypeForge, cookies and local storage serve strictly functional purposes—keeping your login session authenticated and remembering your workspace preferences.
           </p>
         </>
       ),
     },
     {
-      title: "2. The Cookies We Actually Use",
+      title: '2. Cookie & Storage Inventory',
       content: (
         <>
-          <p>We hate bloated, invasive tracking cookies as much as you do. TypeForge only uses cookies that are absolutely necessary to run the app:</p>
-          <ul className="list-disc pl-5 mt-2 space-y-1">
-            <li><strong>Authentication Cookies:</strong> These are managed by NextAuth to keep you securely signed in between sessions using HTTP-only session cookies.</li>
-            <li><strong>Session & Security Cookies:</strong> Small CSRF and security tokens that protect your account actions, API requests, and sprint sessions.</li>
-            <li><strong>Preference Cookies:</strong> Sometimes we use Local Storage in your browser (similar to cookies) to remember your local preferences, like whether you prefer clicking mechanical keyboard sounds on or off.</li>
-          </ul>
+          <p>Below is the exact set of browser storage mechanisms TypeForge relies on:</p>
+          <div className="mt-3 overflow-x-auto rounded-lg border border-white/[0.08] bg-white/[0.015]">
+            <table className="w-full min-w-[460px] text-left text-xs sm:text-sm">
+              <thead
+                className="border-b border-white/[0.08] text-[11px] uppercase tracking-wider text-slate-400"
+                style={{ fontFamily: 'var(--font-code), "JetBrains Mono", monospace' }}
+              >
+                <tr>
+                  <th className="px-4 py-2.5 font-semibold">Category</th>
+                  <th className="px-4 py-2.5 font-semibold">Storage</th>
+                  <th className="px-4 py-2.5 font-semibold">Purpose</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/[0.06] text-slate-400">
+                <tr>
+                  <td className="px-4 py-3 font-medium text-white">Session Auth</td>
+                  <td className="px-4 py-3 font-mono text-xs text-[#00d4b8]">HTTP-Only Cookie</td>
+                  <td className="px-4 py-3">Maintains signed-in NextAuth state across page reloads.</td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-3 font-medium text-white">CSRF Protection</td>
+                  <td className="px-4 py-3 font-mono text-xs text-[#00d4b8]">SameSite Cookie</td>
+                  <td className="px-4 py-3">Prevents cross-site request forgery during sign-in and account actions.</td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-3 font-medium text-white">UI &amp; Audio</td>
+                  <td className="px-4 py-3 font-mono text-xs text-[#6fa7ff]">localStorage</td>
+                  <td className="px-4 py-3">Saves sound profile, theme accent, and terminal font preferences locally.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </>
       ),
     },
     {
-      title: "3. What We Don't Do",
+      title: '3. What We Refuse to Use',
       content: (
         <>
           <p>
-            We do not use invasive third-party advertising cookies. We do not track you across other websites. We do not sell your browsing profiles to data brokers. TypeForge is built for typing, not for targeted advertising.
+            TypeForge does not embed programmatic ad exchanges, cross-domain fingerprinting scripts, or data-broker retargeting pixels. Your typing cadence and session history stay inside TypeForge.
           </p>
         </>
       ),
     },
     {
-      title: "4. Your Consent & Control",
+      title: '4. Managing Browser Cookies',
       content: (
         <>
           <p>
-            By using TypeForge, you agree to our use of these essential functional cookies. Because they are strictly necessary for the platform to function, there is no opt-out toggle. If you really don't want these cookies, you can disable cookies in your browser settings—but be warned, you won't be able to log in or save your progress.
+            Because authentication and CSRF cookies are strictly required for signing in and saving progress, they cannot be selectively disabled inside the app without signing out. You can inspect, clear, or block cookies anytime in your browser&apos;s privacy settings—doing so will simply log you out and reset local sound/theme choices.
           </p>
         </>
       ),
@@ -54,10 +104,12 @@ export default function CookiesPage() {
 
   return (
     <LegalLayout
+      docSlug="cookies"
       title="Cookie Policy"
-      subtitle="The only cookies we use are essential ones. Zero invasive tracking."
-      lastUpdated="April 17, 2026"
-      icon="cookies"
+      subtitle="Only essential session and local preference storage—zero ad tracking or third-party bloat."
+      lastUpdated="December 31, 2026"
+      summary={SUMMARY}
+      metadata={METADATA}
       sections={sections}
     />
   );

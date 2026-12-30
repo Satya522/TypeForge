@@ -1,79 +1,120 @@
-import LegalLayout from '@/components/LegalLayout';
+import Link from 'next/link';
+import LegalLayout, { LegalSection, LegalSummaryItem } from '@/components/LegalLayout';
 
 export const metadata = {
   title: 'Privacy Policy',
-  description: 'How we handle your data with absolute transparency.',
+  description: 'Plain-English summary of how TypeForge collects, secures, and protects your account and typing metrics.',
 };
 
+const SUMMARY: LegalSummaryItem[] = [
+  {
+    label: 'Data Selling',
+    value: 'Never Sold',
+    note: 'Your profile, keystroke timing, and email are never sold to advertisers or brokers.',
+  },
+  {
+    label: 'Auth & Storage',
+    value: 'NextAuth + Supabase',
+    note: 'Encrypted PostgreSQL storage with hashed credentials and scoped OAuth tokens.',
+  },
+  {
+    label: 'Your Control',
+    value: 'Export or Wipe Anytime',
+    note: 'Download your analytics or permanently delete your account from Settings.',
+  },
+];
+
+const METADATA = [
+  { label: 'Scope', value: 'Web App & API' },
+  { label: 'Database', value: 'Supabase Postgres' },
+  { label: 'OAuth', value: 'Google & GitHub' },
+  { label: 'Ad Trackers', value: 'None' },
+];
+
 export default function PrivacyPolicyPage() {
-  const sections = [
+  const sections: LegalSection[] = [
     {
-      title: "1. The Bottom Line",
+      title: '1. The Bottom Line',
       content: (
         <>
           <p>
-            At TypeForge, we believe privacy is a fundamental human right. We collect only what we need to run the platform, improve your experience, and keep your data secure. We will never sell your personal information to third parties. Ever.
+            TypeForge is built for focused skill mastery, not surveillance. We collect only the minimum account and telemetry data needed to calculate WPM, build weak-key diagnostics, power multiplayer leaderboards, and keep your account secure. We never sell or rent personal information to third parties.
           </p>
         </>
       ),
     },
     {
-      title: "2. What We Collect",
+      title: '2. Information We Collect',
       content: (
         <>
-          <p>When you use TypeForge, we collect a minimal set of data to provide you with the best experience possible:</p>
-          <ul className="list-disc pl-5 mt-2 space-y-1">
-            <li><strong>Account Data:</strong> Your email address and basic profile information (like your username) when you sign up using your Google Account or email.</li>
-            <li><strong>Performance Metrics:</strong> Your typing speed (WPM), accuracy, keystroke mistakes, and session durations across all practice modes and games. This is core to our service.</li>
-            <li><strong>Usage Logs:</strong> Standard web data such as your IP address, browser type, and operating system, which helps us diagnose bugs and prevent abuse.</li>
+          <p>Depending on how you use TypeForge, we process three categories of data:</p>
+          <div className="mt-3 divide-y divide-white/[0.06] rounded-lg border border-white/[0.08] bg-white/[0.015]">
+            <div className="grid grid-cols-1 gap-1 p-3.5 sm:grid-cols-[150px_1fr] sm:gap-4">
+              <div className="text-xs font-semibold uppercase tracking-wider text-slate-300">Account Data</div>
+              <div className="text-sm text-slate-400">
+                Email address, display name, username/handle, and profile avatar provided via Email registration, Google OAuth, or GitHub OAuth. Credential passwords are stored using cryptographic hashing—never in plain text.
+              </div>
+            </div>
+            <div className="grid grid-cols-1 gap-1 p-3.5 sm:grid-cols-[150px_1fr] sm:gap-4">
+              <div className="text-xs font-semibold uppercase tracking-wider text-slate-300">Typing Metrics</div>
+              <div className="text-sm text-slate-400">
+                Speed (WPM), accuracy, error-key heatmaps, curriculum lesson progress, Evolution badge milestones, and arcade scores across practice modes and games.
+              </div>
+            </div>
+            <div className="grid grid-cols-1 gap-1 p-3.5 sm:grid-cols-[150px_1fr] sm:gap-4">
+              <div className="text-xs font-semibold uppercase tracking-wider text-slate-300">Runtime Logs</div>
+              <div className="text-sm text-slate-400">
+                Standard request metadata (browser type, platform hint, IP address, and error traces) used strictly for security, anti-cheat verification, and latency debugging.
+              </div>
+            </div>
+          </div>
+        </>
+      ),
+    },
+    {
+      title: '3. How We Use Your Data',
+      content: (
+        <>
+          <p>Every stored record serves a direct product capability:</p>
+          <ul className="mt-2 list-disc space-y-1.5 pl-5">
+            <li><strong>Personalized Training:</strong> Computing weak-key drills, accuracy unlock thresholds, and longitudinal speed charts on <Link href="/analytics">Analytics</Link>.</li>
+            <li><strong>Progression &amp; Competition:</strong> Persisting lesson stars, Evolution badges, and verified scores on public leaderboards.</li>
+            <li><strong>Platform Reliability:</strong> Detecting automated bot submissions, diagnosing API errors, and keeping session authentication intact.</li>
           </ul>
         </>
       ),
     },
     {
-      title: "3. How We Use Your Data",
-      content: (
-        <>
-          <p>We use your data purely to power the TypeForge engine. Specifically, we use it to:</p>
-          <ul className="list-disc pl-5 mt-2 space-y-1">
-            <li>Generate your detailed performance analytics, roadmaps, and heatmaps.</li>
-            <li>Maintain multiplayer synchronization and leaderboard rankings.</li>
-            <li>Fix bugs, optimize latency, and improve the overall platform experience.</li>
-          </ul>
-        </>
-      ),
-    },
-    {
-      title: "4. Data Storage & Security",
+      title: '4. Infrastructure & Security',
       content: (
         <>
           <p>
-            Your data is stored securely in encrypted PostgreSQL databases hosted on Supabase, and authentication is powered by NextAuth with Google, GitHub, and credential-based sessions using hashed passwords.
+            Application data is stored in PostgreSQL databases managed by Supabase over encrypted TLS connections, and authentication sessions are handled by NextAuth using signed HTTP-only tokens.
           </p>
-          <p className="mt-4">
-            We use industry-standard encryption at rest and in transit. However, no database on earth is 100% impenetrable. While we do everything in our power to secure your data, you use TypeForge at your own risk.
+          <p>
+            We apply strict route-level session validation before mutating user metrics or profile settings. While no internet-connected system can guarantee absolute immunity against every threat, we continuously audit access rules and minimize stored personal data.
           </p>
         </>
       ),
     },
     {
-      title: "5. Your Rights & Control",
+      title: '5. Your Rights & Controls',
       content: (
         <>
-          <p>You own your data. At any time, you have the right to:</p>
-          <ul className="list-disc pl-5 mt-2 space-y-1">
-            <li><strong>Request an export:</strong> Download a copy of your performance statistics.</li>
-            <li><strong>Delete your account:</strong> You can completely wipe your account and all associated metrics from the dashboard settings. Once deleted, it cannot be undone.</li>
+          <p>You retain full ownership over your typing history and profile:</p>
+          <ul className="mt-2 list-disc space-y-1.5 pl-5">
+            <li><strong>Data Portability:</strong> Export your recorded typing metrics and session summaries directly via the analytics export tools or support request.</li>
+            <li><strong>Account &amp; Data Deletion:</strong> Update profile details or delete your account from <Link href="/settings">Settings</Link>. Account deletion permanently removes associated metrics and cannot be undone.</li>
           </ul>
         </>
       ),
     },
     {
-      title: "6. Changes to This Policy",
+      title: '6. Policy Updates',
       content: (
         <>
           <p>
-            We may update this Privacy Policy from time to time as we add new "beast level" features. If the changes are massive, we’ll let you know via email or an in-platform notification. Otherwise, checking back here occasionally is your best bet.
+            As TypeForge introduces new training modes, diagnostics, or multiplayer features, we may revise this policy to reflect updated data flows. Material updates will be reflected by the revision date at the top of this page and announced inside the platform when significant.
           </p>
         </>
       ),
@@ -82,10 +123,12 @@ export default function PrivacyPolicyPage() {
 
   return (
     <LegalLayout
+      docSlug="privacy"
       title="Privacy Policy"
-      subtitle="Plain English. No tracking gimmicks. Just the facts about how we protect your typing data."
-      lastUpdated="April 17, 2026"
-      icon="privacy"
+      subtitle="Plain English. Zero tracking gimmicks. Only what is required to run your typing workspace."
+      lastUpdated="December 31, 2026"
+      summary={SUMMARY}
+      metadata={METADATA}
       sections={sections}
     />
   );
