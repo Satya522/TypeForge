@@ -115,7 +115,7 @@ export async function getProfilePageData(identifier: string) {
 
   if (!user) return null
 
-  const [lessonProgress, practiceAgg, streak, authoredMessages] =
+  const [lessonProgress, practiceAgg, streak, authoredMessages, userAchievements] =
     await Promise.all([
       prisma.userLessonProgress.aggregate({
         _count: true,
@@ -131,6 +131,16 @@ export async function getProfilePageData(identifier: string) {
       prisma.communityMessage.findMany({
         where: { authorId: user.id },
         select: { channelId: true },
+      }),
+      prisma.userAchievement.findMany({
+        where: { userId: user.id },
+        orderBy: { achievedAt: 'desc' },
+        take: 12,
+        include: {
+          achievement: {
+            select: { slug: true, name: true, description: true, xpReward: true },
+          },
+        },
       }),
     ])
 
@@ -152,6 +162,13 @@ export async function getProfilePageData(identifier: string) {
     practiceAgg,
     streak,
     favoriteChannel,
+    earnedBadges: userAchievements.map((ua) => ({
+      slug: ua.achievement.slug,
+      name: ua.achievement.name,
+      description: ua.achievement.description,
+      xpReward: ua.achievement.xpReward,
+      achievedAt: ua.achievedAt,
+    })),
     displayName: getDisplayName(user, 'Typist'),
     avatarUrl: getResolvedAvatarUrl(user),
     handleLabel: getHandleLabel(user.handle),

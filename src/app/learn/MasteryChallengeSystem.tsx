@@ -3,7 +3,7 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Lock, Zap, AlertTriangle, Trophy, Brain, Ghost, Activity, Aperture, Code, Waves, Crosshair, EyeOff, Flame, Shield, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import ChallengeEngine, { ChallengeMode } from './challenges/ChallengeEngine';
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -39,7 +39,7 @@ export function ExpandedSkillModal({
 }: { 
   skill: any, 
   onClose: () => void,
-  onMastered?: (skillId: string) => void,
+  onMastered?: (stats: { skillId: string; accuracy: number; mistakes: number; totalChars: number }) => void,
 }) {
   const Icon = skill.icon || Zap;
   const mode = skill.id as ChallengeMode;
@@ -49,7 +49,9 @@ export function ExpandedSkillModal({
   // Global Evaluation State
   const [completedEngines, setCompletedEngines] = useState<{accuracy: number, mistakes: number, totalChars: number}[]>([]);
   const [globalStatus, setGlobalStatus] = useState<'playing' | 'failed' | 'mastered' | 'processing'>('playing');
+  const [finalMetrics, setFinalMetrics] = useState<{ accuracy: number; mistakes: number; totalChars: number } | null>(null);
   const [resetKey, setResetKey] = useState(0);
+  const reportedMasteryRef = useRef(false);
 
   const TOTAL_CHUNKS = mode === 'parallel_processing' ? 15 : 3;
   const [queue, setQueue] = useState<string[]>([]);
@@ -138,16 +140,27 @@ const LOCAL_EXTREME_FALLBACK = [
     if (globalStatus === 'processing' && completedEngines.length === TOTAL_CHUNKS) {
       const totalMistakes = completedEngines.reduce((acc, curr) => acc + curr.mistakes, 0);
       const totalChars = completedEngines.reduce((acc, curr) => acc + curr.totalChars, 0);
-      const globalAcc = Math.max(0, 100 - (totalMistakes / totalChars) * 100);
+      const globalAcc = Math.round(Math.max(0, 100 - (totalMistakes / Math.max(1, totalChars)) * 100) * 10) / 10;
+      const snapshot = { accuracy: globalAcc, mistakes: totalMistakes, totalChars };
+      setFinalMetrics(snapshot);
       
       setTimeout(() => {
-        if (globalAcc >= 97) setGlobalStatus('mastered');
-        else setGlobalStatus('failed');
-      }, 800); // Dramatic pause before verdict
+        if (globalAcc >= 97) {
+          setGlobalStatus('mastered');
+          if (!reportedMasteryRef.current) {
+            reportedMasteryRef.current = true;
+            onMastered?.({ skillId: skill.id, ...snapshot });
+          }
+        } else {
+          setGlobalStatus('failed');
+        }
+      }, 800);
     }
-  }, [globalStatus, completedEngines]);
+  }, [globalStatus, completedEngines, TOTAL_CHUNKS, onMastered, skill.id]);
 
   const handleResetGlobal = () => {
+    reportedMasteryRef.current = false;
+    setFinalMetrics(null);
     if (mode === 'parallel_processing') {
       fetchExtremeQueue();
     } else {
@@ -428,17 +441,14 @@ const LOCAL_EXTREME_FALLBACK = [
                           transition={{ delay: 0.6 }}
                           className={cn("text-sm mb-10 font-mono uppercase tracking-[0.2em]", visual.accentText)}
                         >
-                          Global Accuracy: &ge; 97% • Protocol Cleared
+                          Global Accuracy: {finalMetrics ? `${finalMetrics.accuracy}%` : '>= 97%'} • Protocol Cleared
                         </motion.span>
                         <motion.button 
                           initial={{ y: 20, opacity: 0 }}
                           animate={{ y: 0, opacity: 1 }}
                           transition={{ delay: 0.8 }}
                           whileHover={{ scale: 1.05 }}
-                          onClick={() => {
-                            onMastered?.(skill.id);
-                            onClose();
-                          }}
+                          onClick={onClose}
                           className={cn(
                             "px-12 py-4 text-white font-black uppercase tracking-[0.25em] text-sm rounded-full transition-all",
                             visual.accentBg,

@@ -52,6 +52,7 @@ export default async function ProfilePage() {
           communityMessages={profile.user._count.communityMessages}
           createdAt={profile.user.createdAt}
           displayName={profile.displayName}
+          earnedBadges={profile.earnedBadges}
           favoriteChannel={profile.favoriteChannel}
           favoriteLanguage={profile.user.memberProfile?.favoriteLanguage}
           favoriteLayout={profile.user.memberProfile?.favoriteLayout}

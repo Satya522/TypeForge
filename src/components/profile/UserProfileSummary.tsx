@@ -14,6 +14,14 @@ import {
 import { Avatar } from '@/components/ui/avatar'
 import { cn } from '@/lib/utils'
 
+type EarnedBadgeItem = {
+  slug: string
+  name: string
+  description: string
+  xpReward: number
+  achievedAt: Date
+}
+
 type UserProfileSummaryProps = {
   achievementCount?: number
   archetype?: string | null
@@ -27,6 +35,7 @@ type UserProfileSummaryProps = {
   communityMessages?: number
   createdAt: Date
   displayName: string
+  earnedBadges?: EarnedBadgeItem[]
   favoriteChannel?: string | null
   favoriteLanguage?: string | null
   favoriteLayout?: string | null
@@ -163,6 +172,7 @@ export function UserProfileSummary({
   communityMessages = 0,
   createdAt,
   displayName,
+  earnedBadges = [],
   favoriteChannel,
   favoriteLanguage,
   favoriteLayout,
@@ -492,6 +502,33 @@ export function UserProfileSummary({
           </ul>
         </article>
       </section>
+
+      {earnedBadges.length > 0 && (
+        <section className="mt-10 rounded-2xl border border-white/[0.08] bg-[#060b16] p-6">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <p className="flex items-center gap-2 font-code text-xs uppercase tracking-[0.2em] text-[#ffcf4a]">
+              <Sparkles size={14} />
+              Unlocked Evolution &amp; Milestone Badges ({earnedBadges.length})
+            </p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {earnedBadges.map((badge) => (
+              <div
+                key={badge.slug}
+                className="flex items-start justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#030711] p-4"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-white">{badge.name}</p>
+                  <p className="mt-1 line-clamp-2 text-xs text-zinc-400">{badge.description}</p>
+                </div>
+                <span className="shrink-0 rounded-full border border-[#00d4b8]/30 bg-[#00d4b8]/10 px-2.5 py-0.5 font-code text-[10px] font-semibold text-[#00d4b8]">
+                  +{badge.xpReward} XP
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </section>
   )
 }

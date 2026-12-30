@@ -196,9 +196,11 @@ export default async function DashboardPage() {
     heatmap,
     quickActions: [
       {
-        detail: weakKeys[0] ? `Repair ${weakKeys[0].key} friction first` : 'Start a clean baseline run',
-        href: weakKeys[0] ? `/practice?focus=${encodeURIComponent(weakKeys[0].key.toLowerCase())}` : '/practice',
-        label: 'Precision drill',
+        detail: weakKeys.length > 0 ? `Auto warmup for ${weakKeys.slice(0, 3).map((w) => w.key).join(', ')}` : 'Target slow & error-prone keys',
+        href: weakKeys.length > 0
+          ? `/practice/weak-keys?keys=${encodeURIComponent(weakKeys.slice(0, 5).map((w) => w.key === 'Space' ? ' ' : w.key.toLowerCase()).join(','))}`
+          : '/practice/weak-keys',
+        label: 'Weak-Key Warmup',
       },
       {
         detail: 'Continue the guided learning path',

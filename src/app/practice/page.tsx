@@ -91,10 +91,29 @@ export default function PracticePage() {
             Module <span className="text-transparent bg-clip-text bg-gradient-to-r from-accent-300 to-emerald-500">Selection</span>
           </h1>
           <p className="text-lg text-gray-400 leading-relaxed max-w-2xl">
-            Choose from a vast library of typing modules. Whether you're warming up with core drills, 
-            mastering developer syntax, or building raw endurance, there's a specialized mode for you.
+            Choose from a vast library of typing modules. Whether you&apos;re warming up with core drills, 
+            mastering developer syntax, or building raw endurance, there&apos;s a specialized mode for you.
           </p>
         </div>
+
+        {/* Adaptive Weak-Key Auto Recovery Banner */}
+        <Link
+          href="/practice/weak-keys"
+          className="group mb-12 flex flex-col justify-between gap-4 rounded-2xl border border-[#00d4b8]/30 bg-gradient-to-r from-[#07151c] via-[#061018] to-[#080d1a] p-6 transition-all duration-300 hover:-translate-y-0.5 hover:border-[#00d4b8]/60 sm:flex-row sm:items-center"
+        >
+          <div>
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#00d4b8]/30 bg-[#00d4b8]/10 px-3 py-0.5 font-code text-[10px] font-semibold uppercase tracking-[0.2em] text-[#00d4b8]">
+              Adaptive Recovery
+            </span>
+            <h2 className="mt-2 text-xl font-bold text-white">Weak-Key Auto Warmup</h2>
+            <p className="mt-1 text-sm text-slate-400">
+              Generate custom recovery patterns built automatically from your slowest keys and error telemetry (or pick any custom keys).
+            </p>
+          </div>
+          <span className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#00d4b8] px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-slate-950 transition-colors group-hover:bg-[#1de9cf]">
+            Launch Warmup <Play className="h-3.5 w-3.5 fill-current" />
+          </span>
+        </Link>
 
         {/* Categories Grid */}
         <div className="space-y-16">

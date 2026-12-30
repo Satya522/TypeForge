@@ -11,6 +11,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useState, useEffect, useRef } from 'react';
 import { ExpandedSkillModal } from './MasteryChallengeSystem';
+import { toast } from 'sonner';
 import Lenis from 'lenis';
 import { Outfit, Bricolage_Grotesque } from 'next/font/google';
 
@@ -233,13 +234,29 @@ export default function EvolutionRealmOverlay({
 
   useEffect(() => {
     setMounted(true);
+    let localIds: string[] = [];
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) setMasteredIds(JSON.parse(saved));
+      if (saved) localIds = JSON.parse(saved);
     } catch {}
+    if (localIds.length > 0) setMasteredIds(localIds);
+
+    fetch('/api/challenges/evolution')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.masteredSkillIds?.length) {
+          const merged = Array.from(new Set([...localIds, ...data.masteredSkillIds]));
+          setMasteredIds(merged);
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+          } catch {}
+        }
+      })
+      .catch(() => {});
   }, []);
 
-  const markSkillMastered = (skillId: string) => {
+  const markSkillMastered = async (stats: { skillId: string; accuracy: number; mistakes: number; totalChars: number }) => {
+    const { skillId } = stats;
     setMasteredIds((prev) => {
       if (prev.includes(skillId)) return prev;
       const next = [...prev, skillId];
@@ -248,6 +265,24 @@ export default function EvolutionRealmOverlay({
       } catch {}
       return next;
     });
+
+    try {
+      const res = await fetch('/api/challenges/evolution', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(stats),
+      });
+      if (res.status === 401) {
+        toast.info('Evolution skill mastered locally! Sign in to save this badge to your Profile.');
+      } else if (res.ok) {
+        const data = await res.json();
+        toast.success(
+          data.alreadyMastered
+            ? `${data.name} verified!`
+            : `Unlocked "${data.name}" badge (+${data.xpReward} XP) on your Profile!`
+        );
+      }
+    } catch {}
   };
 
   // Body lock & Scroll reset
