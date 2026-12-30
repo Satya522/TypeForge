@@ -376,7 +376,7 @@ export default function NeonSprintGame() {
       {status === "playing" && (
         <>
           {/* Top Info Bar */}
-          <div className="absolute top-8 w-full max-w-5xl px-8 flex justify-between items-start z-20">
+          <div className="absolute top-14 sm:top-6 w-full max-w-5xl px-4 sm:px-8 flex justify-between items-start gap-2 z-20">
             <div className="flex flex-col items-start bg-white/[0.03] border border-white/[0.05] shadow-2xl backdrop-blur-xl rounded-2xl px-6 py-4">
               <div className="flex items-center gap-2 mb-1">
                 <div className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
@@ -480,7 +480,7 @@ export default function NeonSprintGame() {
                 <div className="w-24 h-24 mx-auto mb-6 bg-purple-500/10 border border-purple-500/30 rounded-full flex items-center justify-center shadow-[0_0_50px_rgba(200,0,255,0.2)]">
                   <Zap className="w-12 h-12 text-cyan-400 fill-cyan-400" />
                 </div>
-                <h1 className="text-6xl font-black text-white tracking-[0.2em] mb-4">Warp<span className="text-cyan-400">Sprint</span></h1>
+                <h1 className="text-4xl sm:text-6xl font-black text-white tracking-[0.2em] mb-4">NEON<span className="text-cyan-400">SPRINT</span></h1>
                 <p className="text-gray-400 text-sm tracking-widest uppercase mb-12">The 3D Quantum Slipstream</p>
                 
                 <Button onClick={initGame} variant="primary" size="lg" className="w-64 h-16 bg-cyan-500 hover:bg-cyan-400 text-white font-black tracking-widest text-lg shadow-[0_0_30px_rgba(0,255,255,0.4)]">

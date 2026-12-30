@@ -1,7 +1,7 @@
 import LegalLayout from '@/components/LegalLayout';
 
 export const metadata = {
-  title: 'Cookie Policy | TypeForge',
+  title: 'Cookie Policy',
   description: 'How we use cookies to power your typing experience.',
 };
 
@@ -23,8 +23,8 @@ export default function CookiesPage() {
         <>
           <p>We hate bloated, invasive tracking cookies as much as you do. TypeForge only uses cookies that are absolutely necessary to run the app:</p>
           <ul className="list-disc pl-5 mt-2 space-y-1">
-            <li><strong>Authentication Cookies:</strong> These are managed by Firebase Auth to keep you securely logged in between sessions so you don't have to re-enter your password every time you visit.</li>
-            <li><strong>Session & Security Cookies:</strong> Small tokens that help secure the WebSocket connections for competitive Race Mode and Community Raids.</li>
+            <li><strong>Authentication Cookies:</strong> These are managed by NextAuth to keep you securely signed in between sessions using HTTP-only session cookies.</li>
+            <li><strong>Session & Security Cookies:</strong> Small CSRF and security tokens that protect your account actions, API requests, and sprint sessions.</li>
             <li><strong>Preference Cookies:</strong> Sometimes we use Local Storage in your browser (similar to cookies) to remember your local preferences, like whether you prefer clicking mechanical keyboard sounds on or off.</li>
           </ul>
         </>

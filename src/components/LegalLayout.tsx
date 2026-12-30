@@ -1,14 +1,9 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import { motion } from 'framer-motion';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ShieldCheck, FileText, Cookie, Info } from '@phosphor-icons/react';
-import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
-
-gsap.registerPlugin(ScrollTrigger);
 
 interface Section {
   title: string;
@@ -24,113 +19,82 @@ interface LegalLayoutProps {
 }
 
 export default function LegalLayout({ title, subtitle, lastUpdated, icon, sections }: LegalLayoutProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!containerRef.current) return;
-    const scope = containerRef.current;
-
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        '.legal-section',
-        { y: 30, opacity: 0 },
-        {
-          y: 0,
-          opacity: 1,
-          duration: 0.8,
-          stagger: 0.15,
-          ease: 'power3.out',
-          scrollTrigger: {
-            trigger: scope,
-            start: 'top 80%',
-          },
-        }
-      );
-    }, scope);
-
-    return () => ctx.revert();
-  }, []);
-
-  const IconComponent = 
+  const IconComponent =
     icon === 'privacy' ? ShieldCheck :
     icon === 'terms' ? FileText :
     icon === 'cookies' ? Cookie : Info;
 
   return (
-    <div className="min-h-screen bg-[#020302] selection:bg-[#39ff14]/30 selection:text-white flex flex-col pt-24 font-sans border-t-[3px] border-[#39ff14]">
-      <Navbar />
-      
-      {/* Background ambient lighting */}
-      <div className="fixed inset-0 pointer-events-none z-0">
-        <div className="absolute top-[-10%] left-[20%] w-[500px] h-[500px] bg-[#39ff14]/[0.02] rounded-full blur-[100px]" />
-        <div className="absolute bottom-[10%] right-[10%] w-[600px] h-[600px] bg-[#39ff14]/[0.015] rounded-full blur-[120px]" />
+    <div
+      className="flex min-h-screen flex-col overflow-x-hidden bg-[#02050b] pt-24 text-slate-200 selection:bg-[#4f8dfd]/30 selection:text-white"
+      style={{ fontFamily: "'Google Sans', system-ui, sans-serif" }}
+    >
+      {/* Background ambient lighting matched to TypeForge obsidian palette */}
+      <div className="pointer-events-none fixed inset-0 z-0">
+        <div className="absolute left-[18%] top-[-10%] h-[460px] w-[460px] rounded-full bg-[#4f8dfd]/[0.06] blur-[110px]" />
+        <div className="absolute bottom-[10%] right-[10%] h-[520px] w-[520px] rounded-full bg-[#00d4b8]/[0.045] blur-[120px]" />
       </div>
 
-      <main className="flex-grow flex justify-center py-16 px-6 lg:px-8 relative z-10" ref={containerRef}>
+      <main className="relative z-10 flex flex-grow justify-center px-6 py-14 lg:px-8">
         <div className="w-full max-w-4xl">
-          
           {/* Header */}
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease: "easeOut" }}
-            className="mb-16 text-center"
+            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+            className="mb-14 text-center"
           >
-            <div className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-[#39ff14]/10 border border-[#39ff14]/20 text-[#39ff14] shadow-[0_0_30px_rgba(57,255,20,0.15)] mb-6">
-              <IconComponent weight="duotone" className="w-8 h-8" />
+            <div className="mb-6 inline-flex h-16 w-16 items-center justify-center rounded-2xl border border-[#4f8dfd]/25 bg-[#08142a]/80 text-[#6fa7ff] shadow-[0_0_30px_rgba(79,141,253,0.16)]">
+              <IconComponent weight="duotone" className="h-8 w-8" />
             </div>
-            <h1 className="text-4xl md:text-5xl font-black text-white tracking-tight mb-4">
+            <h1 className="mb-4 text-4xl font-black tracking-tight text-white md:text-5xl">
               {title}
             </h1>
-            <p className="text-gray-400 text-lg max-w-2xl mx-auto mb-6">
+            <p className="mx-auto mb-6 max-w-2xl text-base text-slate-400 sm:text-lg">
               {subtitle}
             </p>
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/[0.03] border border-white/[0.05]">
-              <span className="w-2 h-2 rounded-full bg-[#39ff14] shadow-[0_0_10px_#39ff14]" />
-              <span className="text-xs font-bold tracking-widest text-gray-500 uppercase">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.03] px-4 py-1.5">
+              <span className="h-2 w-2 rounded-full bg-[#00d4b8] shadow-[0_0_10px_#00d4b8]" />
+              <span
+                className="text-xs font-bold uppercase tracking-widest text-slate-400"
+                style={{ fontFamily: 'var(--font-code), "JetBrains Mono", monospace' }}
+              >
                 Last Updated: {lastUpdated}
               </span>
             </div>
           </motion.div>
 
-          {/* Content Area */}
-          <div className="space-y-12">
+          {/* Sections */}
+          <div className="divide-y divide-white/[0.07] border-y border-white/[0.07]">
             {sections.map((section, idx) => (
-              <div 
-                key={idx} 
-                className="legal-section bg-gradient-to-b from-white/[0.03] to-transparent border border-white/[0.05] rounded-3xl p-8 md:p-10 hover:border-white/[0.08] transition-colors duration-500 backdrop-blur-sm"
-              >
-                <div className="flex items-center gap-4 mb-6 relative">
-                  {/* Decorative line */}
-                  <div className="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-[#39ff14]/80 to-transparent rounded-full -ml-8 md:-ml-10 hidden sm:block h-6 my-auto opacity-70" />
-                  <h2 className="text-2xl font-bold text-white tracking-tight">
+              <div key={idx} className="py-8 md:py-10">
+                <div className="relative mb-4 flex items-center gap-3">
+                  <span
+                    className="h-5 w-[2px] rounded-full bg-gradient-to-b from-[#4f8dfd] to-[#00d4b8]"
+                    aria-hidden="true"
+                  />
+                  <h2 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
                     {section.title}
                   </h2>
                 </div>
-                <div className="text-gray-400 text-base leading-relaxed space-y-4 font-medium prose prose-invert prose-p:text-gray-400 prose-a:text-[#39ff14] prose-a:no-underline hover:prose-a:text-[#39ff14]/80 prose-strong:text-white max-w-none">
+                <div className="prose prose-invert max-w-none space-y-3 pl-4 text-base font-medium leading-relaxed text-slate-400 prose-p:text-slate-400 prose-strong:text-white prose-a:text-[#6fa7ff]">
                   {section.content}
                 </div>
               </div>
             ))}
           </div>
 
-          {/* Bottom call to action / contact */}
-          <motion.div 
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            className="mt-20 text-center bg-white/[0.02] border border-white/[0.05] rounded-3xl p-8"
-          >
-            <h3 className="text-xl font-bold text-white mb-2">Have Questions?</h3>
-            <p className="text-gray-400 mb-6">If you need clarification about our terms or policies, we're here to help.</p>
-            <a 
-              href="mailto:support@typeforge.com" 
-              className="inline-flex items-center gap-2 px-6 py-3 bg-[#39ff14] text-black font-bold uppercase tracking-widest text-sm rounded-xl hover:bg-white hover:text-black transition-all hover:shadow-[0_0_20px_rgba(57,255,20,0.4)]"
-            >
-              Contact Support
-            </a>
-          </motion.div>
-
+          <div className="mt-12 text-center">
+            <p className="text-sm text-slate-500">
+              Have questions? Reach out at{' '}
+              <a
+                href="mailto:support@typeforge.com"
+                className="font-semibold text-[#6fa7ff] underline decoration-[#6fa7ff]/30 transition-colors hover:text-[#9fc5ff]"
+              >
+                support@typeforge.com
+              </a>
+            </p>
+          </div>
         </div>
       </main>
 

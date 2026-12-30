@@ -6,7 +6,7 @@ import { Outfit } from 'next/font/google';
 const outfit = Outfit({ subsets: ['latin'] });
 
 export const metadata = {
-  title: 'TypeForge – Learning Paths',
+  title: 'Learning Paths',
   description: 'Browse lesson paths and start your typing journey.',
 };
 
@@ -28,11 +28,11 @@ export default async function LearnPage() {
 
   return (
     <>
-      <main className={`relative min-h-screen bg-[#000000] selection:bg-zinc-800 ${outfit.className}`}>
+      <main className={`relative min-h-screen overflow-x-hidden bg-[#02050b] selection:bg-zinc-800 ${outfit.className}`}>
         {/* Sleek, Dark Noise & Gradient Background */}
-        <div className="pointer-events-none absolute inset-0 z-0">
+        <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
            {/* Spotlight at the top center */}
-           <div className="absolute left-1/2 top-[-20%] h-[600px] w-[800px] -translate-x-1/2 rounded-full bg-zinc-800/15 blur-[120px]" />
+           <div className="absolute left-1/2 top-[-20%] h-[600px] w-[800px] max-w-[92vw] -translate-x-1/2 rounded-full bg-zinc-800/15 blur-[120px]" />
            {/* Grid */}
            <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:64px_64px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)]" />
         </div>
@@ -50,7 +50,7 @@ export default async function LearnPage() {
             
             <h1 className="relative mt-8 text-5xl font-extrabold tracking-tighter sm:text-6xl lg:text-7xl leading-[1.05]">
               {/* Vibrant Background Aura */}
-              <div className="pointer-events-none absolute inset-0 -z-10 mx-auto w-[120%] -left-[10%] blur-[100px] bg-gradient-to-tr from-indigo-500/40 via-purple-500/20 to-cyan-500/40 opacity-70" />
+              <div className="pointer-events-none absolute inset-0 -z-10 mx-auto w-full max-w-full blur-[100px] bg-gradient-to-tr from-indigo-500/40 via-purple-500/20 to-cyan-500/40 opacity-70" />
               
               <span className="bg-gradient-to-br from-white via-white to-white/40 bg-clip-text text-transparent drop-shadow-sm">
                 Master the keyboard.

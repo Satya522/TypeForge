@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import AdminClient from './AdminClient';
 
 export const metadata = {
-  title: 'Admin Panel – TypeForge',
+  title: 'Admin Panel',
   description: 'Manage lessons, practice content and view user stats.',
 };
 

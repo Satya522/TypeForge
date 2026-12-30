@@ -102,15 +102,11 @@ async function ensureSeed() {
 
 export async function GET(req: NextRequest) {
   try {
-    // Auth Guard — Require login
     const session = await getServerAuthSession();
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
 
-    // Rate Limit — 10 requests per minute per user
+    // Rate Limit — 10 requests per minute per user or IP
     const ip = getClientIp(req);
-    const rateLimit = checkRateLimit(`extreme:${session.user.id}:${ip}`, 10, 60_000);
+    const rateLimit = checkRateLimit(`extreme:${session?.user?.id ?? 'guest'}:${ip}`, 10, 60_000);
     if (!rateLimit.ok) {
       return NextResponse.json({ error: 'Too many requests. Please wait.' }, { status: 429 });
     }
@@ -125,27 +121,16 @@ export async function GET(req: NextRequest) {
       // 2. Cache miss — query DB
       allTexts = await prisma.practiceContent.findMany({
         where: {
-          categoryId: {
-            in: [
-              'cat-extreme-code',
-              'cat-extreme-quotes',
-              'cat-extreme-speed',
-              'cat-extreme-numbers',
-              'cat-extreme-chaos',
-              'cat-extreme-memory',
-              'cat-extreme-boss',
-              'cat-extreme-blind',
-              'cat-extreme-precision',
-              'cat-extreme-endurance',
-            ]
-          }
+          difficulty: 'HARD',
+          type: 'TEXT',
         },
         select: {
           id: true,
           content: true,
           difficulty: true,
           category: { select: { slug: true } }
-        }
+        },
+        take: 60,
       });
 
       // 3. Set Cache (TTL: 1 hour)

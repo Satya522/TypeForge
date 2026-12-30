@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { motion } from "framer-motion";
 import { Terminal } from "lucide-react";
@@ -1468,7 +1469,7 @@ export default function TerminalAuth({
   return (
     <div
       data-typeforge-auth="true"
-      className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-[#050608] text-white"
+      className="relative flex min-h-[100dvh] w-full max-w-full items-center justify-center overflow-hidden bg-[#050608] text-white"
       onClick={focusTerminalInput}
       style={{
         backgroundImage:
@@ -1497,11 +1498,39 @@ export default function TerminalAuth({
             <span className="h-3 w-3 rounded-full bg-[#ff5f57]" />
             <span className="h-3 w-3 rounded-full bg-[#febc2e]" />
             <span className="h-3 w-3 rounded-full bg-[#28c840]" />
-            <div className="ml-4 flex min-w-0 flex-1 items-center gap-2">
+            <div className="ml-3 flex min-w-0 flex-1 items-center gap-2">
               <Terminal className="h-4 w-4 shrink-0" style={{ color: palette.accent }} />
-              <span className="truncate font-mono text-[11px] font-black uppercase tracking-[0.18em] text-[#8b949e]">
-                TypeForge Terminal v1.0 / auth@typeforge
+              <span className="truncate font-mono text-[11px] font-black uppercase tracking-[0.16em] text-[#8b949e]">
+                TypeForge Terminal v1.0
               </span>
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+              <button
+                type="button"
+                onClick={() => signIn("google", { callbackUrl: targetPath })}
+                className="hidden rounded-md border border-[#30363d] bg-[#0d1117] px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-300 transition hover:border-[#4f8dfd] hover:text-white sm:inline-flex"
+              >
+                Google
+              </button>
+              <button
+                type="button"
+                onClick={() => signIn("github", { callbackUrl: targetPath })}
+                className="hidden rounded-md border border-[#30363d] bg-[#0d1117] px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-300 transition hover:border-[#4f8dfd] hover:text-white sm:inline-flex"
+              >
+                GitHub
+              </button>
+              <Link
+                href={mode === "login" ? "/register" : "/login"}
+                className="rounded-md border border-[#30363d] bg-[#0d1117] px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-300 transition hover:border-[#4f8dfd] hover:text-white"
+              >
+                {mode === "login" ? "Sign up" : "Log in"}
+              </Link>
+              <Link
+                href="/"
+                className="rounded-md border border-[#30363d] bg-[#0d1117] px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-300 transition hover:border-white/40 hover:text-white"
+              >
+                Home
+              </Link>
             </div>
           </div>
 
@@ -1678,7 +1707,9 @@ export default function TerminalAuth({
           className="sr-only"
           enterKeyHint="send"
           inputMode="text"
-          onBlur={() => {
+          onBlur={(e) => {
+            const next = e.relatedTarget;
+            if (next && (next.tagName === "A" || next.tagName === "BUTTON")) return;
             window.setTimeout(focusTerminalInput, 0);
           }}
           onChange={handleInputChange}

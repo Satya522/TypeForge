@@ -305,8 +305,8 @@ export default function TerminalHackerGame() {
               ))}
               
               {/* Active Prompt */}
-              <div className="mt-4 break-words">
-                <span className="text-teal-600 mr-2 font-bold animate-pulse">root@mainframe:~#</span>
+              <div className="mt-4 break-words font-mono">
+                <span className="text-teal-500 mr-2 font-bold">root@mainframe:~# </span>
                 
                 {/* Typed part */}
                 <span className="text-teal-100 font-bold">
@@ -314,17 +314,12 @@ export default function TerminalHackerGame() {
                 </span>
                 
                 {/* Active Cursor / Target Char */}
-                <span className="relative">
-                  <span className="opacity-0">{targetCmd[typedChars.length] || ' '}</span>
-                  <motion.span 
-                    className="absolute left-0 top-0 w-[12px] h-full bg-teal-400 text-black flex items-center justify-center font-bold pb-1"
-                  >
-                    {targetCmd[typedChars.length] === ' ' ? '\u00A0' : targetCmd[typedChars.length]}
-                  </motion.span>
+                <span className="inline-block min-w-[10px] bg-teal-400 px-0.5 font-bold text-black">
+                  {targetCmd[typedChars.length] === ' ' ? '\u00A0' : (targetCmd[typedChars.length] || '\u00A0')}
                 </span>
                 
                 {/* Remaining un-typed part */}
-                <span className="text-teal-700/60 font-medium">
+                <span className="text-teal-700/70 font-medium">
                   {targetCmd.slice(typedChars.length + 1)}
                 </span>
               </div>

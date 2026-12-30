@@ -88,8 +88,7 @@ export default function Navbar() {
 
   const navRef = useRef<HTMLDivElement>(null)
 
-  const AUTO_HIDE_PATHS = ['/learn', '/practice', '/roadmap', '/games', '/analytics']
-  const shouldApplyAutoHide = AUTO_HIDE_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))
+  const shouldApplyAutoHide = isImmersivePracticeRoute
 
   const isIdleRef = useRef(isImmersivePracticeRoute)
   const idleTimerRef = useRef<number | null>(null)

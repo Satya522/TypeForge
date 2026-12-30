@@ -71,7 +71,7 @@ const moduleCategories = [
 ];
 
 export const metadata = {
-  title: 'Practice Modules – TypeForge',
+  title: 'Practice Modules',
   description: 'Select a practice module to hone specific typing skills.',
 };
 

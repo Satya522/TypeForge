@@ -384,10 +384,10 @@ export default function MemoryMatrixGame() {
       <AnimatePresence>
         {(gameState === "idle" || gameState === "gameover") && (
           <motion.div 
-            initial={{ opacity: 0, backdropFilter: "blur(0px)" }}
-            animate={{ opacity: 1, backdropFilter: "blur(20px)" }}
-            exit={{ opacity: 0, backdropFilter: "blur(0px)" }}
-            className="absolute inset-0 z-50 flex items-center justify-center bg-[#030005]/80"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="absolute inset-0 z-50 flex items-center justify-center bg-[#03050c]/95 backdrop-blur-xl"
           >
             <motion.div 
               initial={{ scale: 0.8, y: 50, opacity: 0 }}

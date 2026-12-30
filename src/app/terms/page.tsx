@@ -1,7 +1,7 @@
 import LegalLayout from '@/components/LegalLayout';
 
 export const metadata = {
-  title: 'Terms of Service | TypeForge',
+  title: 'Terms of Service',
   description: 'The rules of the platform.',
 };
 
@@ -31,10 +31,10 @@ export default function TermsPage() {
       title: "3. Acceptable Use",
       content: (
         <>
-          <p>We built TypeForge as a competitive yet respectful environment. When using the platform, particularly the multiplayer and community features, you agree not to:</p>
+          <p>We built TypeForge as a competitive yet respectful environment. When using the platform, including typing practice, games, and leaderboard features, you agree not to:</p>
           <ul className="list-disc pl-5 mt-2 space-y-1">
             <li><strong>Cheat:</strong> Use macros, bots, scripts, or any automated tools to artificially inflate your WPM or leaderboards. We have anti-cheat mechanisms. If you cheat, you get banned.</li>
-            <li><strong>Harass:</strong> Engage in toxic behavior, harassment, or hate speech in the community portals or race lobbies.</li>
+            <li><strong>Harass:</strong> Engage in toxic behavior, harassment, or abuse on public profiles, leaderboards, or sprint lobbies.</li>
             <li><strong>Exploit:</strong> Attempt to hack, disrupt, or exploit the platform's infrastructure, APIs, or databases.</li>
           </ul>
         </>
@@ -45,7 +45,7 @@ export default function TermsPage() {
       content: (
         <>
           <p>
-            The TypeForge brand, our custom 3D mechanical keyboard models, our Vantablack & Neon Green UI designs, and our source code are the intellectual property of TypeForge. You may not copy, rip, or redistribute our assets without explicit permission.
+            The TypeForge brand, our interactive keyboard heatmaps, our obsidian &amp; electric cobalt UI designs, and our source code are the intellectual property of TypeForge. You may not copy, rip, or redistribute our assets without explicit permission.
           </p>
         </>
       ),

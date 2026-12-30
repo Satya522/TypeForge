@@ -9,7 +9,7 @@ import OnboardingClient from './OnboardingClient';
  * to navigate TypeForge. Each step explains a core feature of the platform.
  */
 export const metadata = {
-  title: 'Onboarding – TypeForge',
+  title: 'Onboarding',
   description: 'Start your journey with a guided tour of TypeForge features.',
 };
 

@@ -214,6 +214,22 @@ function RealtimeCard({ data, delay }) {
 function PracticeCard({ data, delay }) {
   const ref = useRef(null);
   const onMove = useCardGlow(ref);
+  const [prompt, setPrompt] = useState('');
+  const [selectedMode, setSelectedMode] = useState('AI Prompts');
+
+  const routeMap = {
+    Code: '/code-practice',
+    'AI Prompts': '/ai-practice',
+    Dictation: '/dictation',
+    Sprint: '/practice/time-30',
+    Focus: '/practice/zen',
+  };
+
+  const handleLaunch = (e) => {
+    e.preventDefault();
+    const target = routeMap[selectedMode] || '/ai-practice';
+    window.location.href = target;
+  };
 
   return (
     <div className="db2-card" ref={ref} onMouseMove={onMove} style={{ '--db2-delay': delay }}>
@@ -226,21 +242,27 @@ function PracticeCard({ data, delay }) {
 
       <div className="db2-modes">
         {data.modes.map((m) => (
-          <div key={m.label} className={`db2-mode ${m.active ? 'db2-mode--on' : ''}`}>
+          <button
+            key={m.label}
+            type="button"
+            onClick={() => setSelectedMode(m.label)}
+            className={`db2-mode ${selectedMode === m.label ? 'db2-mode--on' : ''}`}
+          >
             {m.label}
-          </div>
+          </button>
         ))}
       </div>
 
-      <div className="db2-input-wrap">
+      <form onSubmit={handleLaunch} className="db2-input-wrap">
         <input
           type="text"
+          value={prompt}
+          onChange={(e) => setPrompt(e.target.value)}
           className="db2-input"
           placeholder={data.inputPlaceholder}
-          readOnly
         />
-        <span className="db2-sparkle">✨</span>
-      </div>
+        <button type="submit" aria-label="Launch practice mode" className="db2-sparkle cursor-pointer bg-transparent border-0">✨</button>
+      </form>
     </div>
   );
 }

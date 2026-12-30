@@ -180,23 +180,23 @@ export default function TypeRacerGame() {
       
       {/* Top HUD */}
       {status === "racing" && (
-        <div className="absolute top-6 left-8 right-8 flex justify-between items-start z-30 pointer-events-none">
-           <motion.div initial={{ y: -20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="flex gap-6">
-              <div className="bg-[#02040a]/80 backdrop-blur-xl border border-blue-500/30 px-6 py-4 rounded-xl flex flex-col shadow-[0_0_20px_rgba(59,130,246,0.2)]">
-                 <span className="text-[10px] text-blue-400/60 font-black tracking-[0.3em] uppercase mb-1">Your Velocity</span>
-                 <div className="flex items-center gap-2 text-3xl font-black text-blue-400 drop-shadow-[0_0_10px_#3b82f6]">
-                   <Zap className="w-6 h-6 fill-blue-400 shadow-blue-500" /> {playerWpm} <span className="text-sm">WPM</span>
+        <div className="pointer-events-none absolute left-4 right-4 top-14 z-30 flex items-start justify-between gap-3 sm:left-8 sm:right-32 sm:top-6">
+           <motion.div initial={{ y: -20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="flex gap-4">
+              <div className="flex flex-col rounded-xl border border-blue-500/30 bg-[#02040a]/85 px-4 py-3 backdrop-blur-xl shadow-[0_0_20px_rgba(59,130,246,0.2)] sm:px-6 sm:py-4">
+                 <span className="mb-1 text-[10px] font-black uppercase tracking-[0.25em] text-blue-400/70">Your Velocity</span>
+                 <div className="flex items-center gap-2 text-2xl font-black text-blue-400 sm:text-3xl">
+                   <Zap className="h-5 w-5 fill-blue-400" /> {playerWpm} <span className="text-xs sm:text-sm">WPM</span>
                  </div>
               </div>
            </motion.div>
 
-           <motion.div initial={{ y: -20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="flex gap-6">
-              <div className="bg-[#02040a]/80 backdrop-blur-xl border border-red-500/30 px-6 py-4 rounded-xl flex flex-col shadow-[0_0_20px_rgba(239,68,68,0.2)] items-end">
-                 <span className="text-[10px] text-red-400/60 font-black tracking-[0.3em] uppercase mb-1 flex items-center gap-2">
-                   Ghost Driver <Ghost className="w-3 h-3" />
+           <motion.div initial={{ y: -20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="flex gap-4">
+              <div className="flex flex-col items-end rounded-xl border border-red-500/30 bg-[#02040a]/85 px-4 py-3 backdrop-blur-xl shadow-[0_0_20px_rgba(239,68,68,0.2)] sm:px-6 sm:py-4">
+                 <span className="mb-1 flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.25em] text-red-400/70">
+                   Ghost Driver <Ghost className="h-3 w-3" />
                  </span>
-                 <div className="flex items-center gap-2 text-3xl font-black text-red-500 drop-shadow-[0_0_10px_#ef4444]">
-                   {botWpm} <span className="text-sm">WPM</span>
+                 <div className="flex items-center gap-2 text-2xl font-black text-red-400 sm:text-3xl">
+                   {botWpm} <span className="text-xs sm:text-sm">WPM</span>
                  </div>
               </div>
            </motion.div>
@@ -273,21 +273,21 @@ export default function TypeRacerGame() {
               spellCheck={false}
             />
 
-            <div className="bg-[#02040a]/80 backdrop-blur-3xl border border-blue-500/20 p-8 rounded-3xl shadow-[0_0_40px_rgba(0,0,0,0.8)] text-3xl font-black leading-relaxed tracking-wider">
+            <div className="w-full break-words rounded-3xl border border-blue-500/20 bg-[#02040a]/85 p-5 text-xl font-bold leading-relaxed tracking-normal shadow-[0_0_40px_rgba(0,0,0,0.8)] backdrop-blur-3xl sm:p-8 sm:text-2xl md:text-3xl">
                {targetText.split("").map((char, index) => {
-                  let colorClass = "text-gray-600";
+                  let colorClass = "text-gray-500";
                   let bgClass = "";
                   
                   if (index < typedText.length) {
-                     colorClass = "text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]";
+                     colorClass = "text-white";
                   } else if (index === typedText.length) {
-                     colorClass = "text-blue-400 drop-shadow-[0_0_12px_#3b82f6]";
+                     colorClass = "text-blue-400";
                      bgClass = "bg-blue-500/20";
                   }
 
                   return (
-                    <span key={index} className={`relative transition-all duration-75 rounded-sm px-[1px] py-[2px] ${colorClass} ${bgClass}`}>
-                       {char === " " ? "\u00A0" : char}
+                    <span key={index} className={`relative inline rounded-sm py-[2px] transition-colors duration-75 ${colorClass} ${bgClass}`}>
+                       {char}
                        {index === typedText.length && (
                           <motion.span layoutId="race-cursor" className="absolute -bottom-1 left-0 right-0 h-1 rounded-full bg-blue-400 shadow-[0_0_10px_#3b82f6]" />
                        )}

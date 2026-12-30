@@ -217,9 +217,8 @@ export default function CodeBreakerGame() {
             className="absolute inset-0 z-10 flex flex-col items-center justify-center p-8 bg-black/80 backdrop-blur-sm"
           >
             <Terminal className="w-24 h-24 text-purple-500 mb-6 drop-shadow-[0_0_15px_rgba(168,85,247,0.5)]" />
-            <h1 className="text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-green-400 mb-4 tracking-tighter uppercase relative">
+            <h1 className="text-4xl sm:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-green-400 mb-4 tracking-tighter uppercase">
               Code Breaker
-              <span className="absolute -inset-1 blur-sm bg-gradient-to-r from-purple-400 to-green-400 opacity-30 z-[-1]" />
             </h1>
             <p className="text-gray-400 max-w-lg text-center mb-10 text-lg leading-relaxed">
               Infiltrate the mainframe. Type the active exploits with <strong className="text-white">absolute precision</strong> to bypass the ICE protocols. Mistakes will accelerate the system trace.

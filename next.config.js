@@ -46,7 +46,7 @@ const nextConfig = {
               "font-src 'self' https://fonts.gstatic.com https://fonts.cdnfonts.com https://cdn.jsdelivr.net data:",
               "img-src 'self' data: blob: https://avatars.githubusercontent.com https://lh3.googleusercontent.com https://images.pexels.com https://*.sentry.io",
               [
-                "connect-src 'self' https://*.sentry.io https://*.ingest.sentry.io ws://localhost:3001 wss://*.typeforge.com https://accounts.google.com https://github.com",
+                "connect-src 'self' https://*.sentry.io https://*.ingest.sentry.io https://api.github.com ws://localhost:3001 wss://*.typeforge.com https://accounts.google.com https://github.com",
                 ...socketConnectSources,
               ].join(' '),
               "frame-ancestors 'none'",

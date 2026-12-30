@@ -4,30 +4,28 @@ import { Session } from 'next-auth';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  ArrowRight,
   BarChart3,
   BookOpen,
   ChevronDown,
+  Clock,
   Gamepad2,
   Keyboard,
   LayoutDashboard,
   LogIn,
   LogOut,
-  Map,
-  PanelTopOpen,
+  Map as MapIcon,
   Sparkles,
   Trophy,
   User,
   Wrench,
   X,
   type LucideIcon,
-  ArrowRight,
-  Clock,
 } from 'lucide-react';
 import { useState } from 'react';
 import BrandLogo from '@/components/BrandLogo';
 import { cn } from '@/lib/utils';
 import {
-  browseAllSectionsLink,
   browseColumns,
   isNavPathActive,
   primaryNavLinks,
@@ -49,20 +47,23 @@ const primaryIconMap: Record<string, LucideIcon> = {
   Games: Gamepad2,
   Learn: BookOpen,
   Practice: Keyboard,
-  Roadmap: Map,
+  Roadmap: MapIcon,
 };
 
-const browseIconMap: Record<string, LucideIcon> = {
-  compete: Trophy,
-  tools: Wrench,
-  train: Keyboard,
-  upcoming: Clock,
+const browseIconMap: Record<string, { icon: LucideIcon; accent: string }> = {
+  learn: { icon: BookOpen, accent: '#4f8dfd' },
+  train: { icon: Keyboard, accent: '#00d4b8' },
+  compete: { icon: Trophy, accent: '#ffcf4a' },
+  tools: { icon: Wrench, accent: '#a78bfa' },
+  upcoming: { icon: Clock, accent: '#f59e0b' },
 };
 
+const mobileLearnColumn = browseColumns.find((column) => column.id === 'learn');
 const mobileCompeteColumn = browseColumns.find((column) => column.id === 'compete');
 const mobileToolsColumn = browseColumns.find((column) => column.id === 'tools');
 
 const mobileBrowseColumns = [
+  ...(mobileLearnColumn ? [mobileLearnColumn] : []),
   {
     id: 'train',
     title: 'Train & Practice',
@@ -91,217 +92,199 @@ export default function MobileNavDrawer({
   pathname,
   session,
 }: MobileNavDrawerProps) {
-  const [expandedSection, setExpandedSection] = useState<string | null>(null);
+  const [expandedSection, setExpandedSection] = useState<string | null>('train');
 
   const toggleSection = (sectionId: string) => {
     setExpandedSection((current) => (current === sectionId ? null : sectionId));
   };
 
-  const fullMapActive = isNavPathActive(pathname, browseAllSectionsLink.href);
-  const challengesActive = isNavPathActive(pathname, '/achievements?view=challenges');
+  const quickPracticeActive = isNavPathActive(pathname, '/code-practice');
+  const challengesActive = isNavPathActive(pathname, '/achievements');
 
   return (
     <AnimatePresence>
       {open && (
         <>
-          {/* Backdrop */}
+          {/* Dark Backdrop */}
           <motion.button
             type="button"
             aria-label="Close mobile navigation"
-            className="fixed inset-0 z-40 bg-black/20 backdrop-blur-sm lg:hidden"
+            className="fixed inset-0 z-40 bg-[#02050b]/75 backdrop-blur-md lg:hidden"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
           />
 
-          {/* Drawer panel */}
+          {/* Obsidian Drawer Panel */}
           <motion.aside
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
-            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            className="fixed inset-y-0 right-0 z-50 w-full overflow-hidden border-l border-gray-200 bg-white shadow-[0_0_60px_rgba(0,0,0,0.08)] sm:max-w-[26rem] lg:hidden"
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            style={{ fontFamily: "'Google Sans', system-ui, sans-serif" }}
+            className="fixed inset-y-0 right-0 z-50 w-full overflow-hidden border-l border-white/[0.08] bg-[#040812] text-slate-100 shadow-[-24px_0_64px_rgba(0,0,0,0.65)] sm:max-w-[26rem] lg:hidden"
           >
             <div className="relative flex h-full flex-col">
+              {/* Top Ambient Glow */}
+              <div className="pointer-events-none absolute -top-24 right-0 h-56 w-56 rounded-full bg-[#4f8dfd]/15 blur-3xl" />
+
               {/* Header */}
-              <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3.5 sm:px-5">
+              <div className="relative z-10 flex items-center justify-between border-b border-white/[0.08] px-4 py-3.5 sm:px-5">
                 <BrandLogo
                   size="sm"
                   showTagline={false}
-                  markClassName="border-gray-200 bg-white shadow-sm"
-                  wordmarkClassName="text-gray-900"
+                  markClassName="border-white/10 bg-[#0a1222]"
+                  wordmarkClassName="text-white"
                 />
                 <button
                   type="button"
                   aria-label="Close navigation"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 bg-gray-50 text-gray-500 transition hover:border-gray-300 hover:bg-gray-100 hover:text-gray-700"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.1] bg-white/[0.04] text-slate-400 transition-colors hover:border-[#4f8dfd]/40 hover:bg-white/[0.08] hover:text-white"
                   onClick={onClose}
                 >
-                  <X className="h-4.5 w-4.5" />
+                  <X className="h-4 w-4" />
                 </button>
               </div>
 
-              {/* Scrollable content */}
+              {/* Scrollable Content */}
               <div
                 data-lenis-prevent=""
                 data-lenis-prevent-wheel=""
                 data-native-scroll=""
-                className="min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain px-4 py-4 sm:px-5"
+                className="relative z-10 min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain px-4 py-4 sm:px-5"
                 style={{ WebkitOverflowScrolling: 'touch', scrollbarGutter: 'stable' }}
               >
-                {/* Primary links */}
-                <motion.section
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1], delay: 0.06 }}
-                >
-                  <p className="px-1 text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400">Primary</p>
+                {/* Primary Links */}
+                <section>
+                  <p className="px-1 font-code text-[10px] font-semibold uppercase tracking-[0.22em] text-slate-500">
+                    Primary
+                  </p>
                   <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                    {primaryNavLinks.map((link, index) => {
+                    {primaryNavLinks.map((link) => {
                       const Icon = primaryIconMap[link.label] ?? Sparkles;
                       const active = isNavPathActive(pathname, link.href);
 
                       return (
-                        <motion.div
+                        <Link
                           key={link.href}
-                          initial={{ opacity: 0, y: 12, scale: 0.96 }}
-                          animate={{ opacity: 1, y: 0, scale: 1 }}
-                          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1], delay: 0.08 + index * 0.03 }}
-                          whileTap={{ scale: 0.97 }}
+                          href={link.href}
+                          onClick={onClose}
+                          className={cn(
+                            'group relative flex min-h-[70px] flex-col items-center justify-center gap-2 rounded-xl border px-2 py-2 text-center text-xs font-medium transition-colors duration-200',
+                            active
+                              ? 'border-[#4f8dfd]/50 bg-[#4f8dfd]/15 text-white shadow-[0_0_24px_rgba(79,141,253,0.16)]'
+                              : 'border-white/[0.08] bg-white/[0.03] text-slate-300 hover:border-white/[0.16] hover:bg-white/[0.06] hover:text-white'
+                          )}
                         >
-                          <Link
-                            href={link.href}
-                            onClick={onClose}
+                          <span
                             className={cn(
-                              'group relative flex min-h-[68px] flex-col items-center justify-center gap-2 rounded-xl border px-1 py-1 text-center text-[11px] font-semibold transition-all duration-200',
+                              'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors',
                               active
-                                ? 'border-gray-900 bg-gray-900 text-white'
-                                : 'border-gray-100 bg-gray-50 text-gray-700 hover:border-gray-200 hover:bg-gray-100 hover:text-gray-900'
+                                ? 'border-[#4f8dfd]/40 bg-[#4f8dfd]/20 text-[#8ab4ff]'
+                                : 'border-white/[0.08] bg-[#080f1f] text-slate-400 group-hover:text-white'
                             )}
                           >
-                            <span
-                              className={cn(
-                                'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-all duration-200',
-                                active
-                                  ? 'bg-white/15 text-white'
-                                  : 'bg-white text-gray-500 shadow-sm group-hover:text-gray-700'
-                              )}
-                            >
-                              <Icon className="h-4 w-4" />
-                            </span>
-                            <span className="max-w-full truncate leading-none">{link.label}</span>
-                          </Link>
-                        </motion.div>
+                            <Icon className="h-4 w-4" />
+                          </span>
+                          <span className="max-w-full truncate leading-none">{link.label}</span>
+                        </Link>
                       );
                     })}
                   </div>
-                </motion.section>
+                </section>
 
-                {/* Quick action row */}
-                <motion.div
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1], delay: 0.28 }}
-                  className="mt-3 grid grid-cols-2 gap-2"
-                >
+                {/* Quick Actions */}
+                <div className="mt-3 grid grid-cols-2 gap-2">
                   <Link
-                    href={browseAllSectionsLink.href}
+                    href="/code-practice"
                     onClick={onClose}
                     className={cn(
-                      'group flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-sm transition-all duration-200',
-                      fullMapActive
-                        ? 'border-gray-900 bg-gray-900 text-white'
-                        : 'border-gray-100 bg-gray-50 text-gray-700 hover:border-gray-200 hover:bg-gray-100 hover:text-gray-900'
+                      'group flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-colors',
+                      quickPracticeActive
+                        ? 'border-[#00d4b8]/50 bg-[#00d4b8]/15 text-white'
+                        : 'border-white/[0.08] bg-white/[0.03] text-slate-200 hover:border-[#00d4b8]/35 hover:bg-white/[0.06]'
                     )}
                   >
                     <span
                       className={cn(
-                        'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all duration-200',
-                        fullMapActive
-                          ? 'bg-white/15 text-white'
-                          : 'bg-white text-gray-400 shadow-sm group-hover:text-gray-600'
+                        'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border',
+                        quickPracticeActive
+                          ? 'border-[#00d4b8]/40 bg-[#00d4b8]/20 text-[#00d4b8]'
+                          : 'border-white/[0.08] bg-[#080f1f] text-[#00d4b8]'
                       )}
                     >
-                      <PanelTopOpen className="h-3.5 w-3.5" />
+                      <Keyboard className="h-3.5 w-3.5" />
                     </span>
-                    <span className="font-semibold">Full Map</span>
+                    <span className="truncate">Code Drills</span>
                   </Link>
+
                   <Link
                     href="/achievements?view=challenges"
                     onClick={onClose}
                     className={cn(
-                      'group flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-sm transition-all duration-200',
+                      'group flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-xs font-semibold transition-colors',
                       challengesActive
-                        ? 'border-gray-900 bg-gray-900 text-white'
-                        : 'border-gray-100 bg-gray-50 text-gray-700 hover:border-gray-200 hover:bg-gray-100 hover:text-gray-900'
+                        ? 'border-[#ffcf4a]/50 bg-[#ffcf4a]/15 text-white'
+                        : 'border-white/[0.08] bg-white/[0.03] text-slate-200 hover:border-[#ffcf4a]/35 hover:bg-white/[0.06]'
                     )}
                   >
                     <span
                       className={cn(
-                        'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all duration-200',
+                        'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border',
                         challengesActive
-                          ? 'bg-white/15 text-white'
-                          : 'bg-white text-gray-400 shadow-sm group-hover:text-gray-600'
+                          ? 'border-[#ffcf4a]/40 bg-[#ffcf4a]/20 text-[#ffcf4a]'
+                          : 'border-white/[0.08] bg-[#080f1f] text-[#ffcf4a]'
                       )}
                     >
                       <Sparkles className="h-3.5 w-3.5" />
                     </span>
-                    <span className="font-semibold">Challenges</span>
+                    <span className="truncate">Challenges</span>
                   </Link>
-                </motion.div>
+                </div>
 
-                {/* Expandable browse sections */}
-                <motion.div
-                  className="mt-4 space-y-2"
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1], delay: 0.32 }}
-                >
-                  <p className="px-1 text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400">More</p>
+                {/* Expandable Directory Sections */}
+                <div className="mt-5 space-y-2">
+                  <p className="px-1 font-code text-[10px] font-semibold uppercase tracking-[0.22em] text-slate-500">
+                    Explore All Modes
+                  </p>
                   {mobileBrowseColumns.map((column) => {
                     const openSection = expandedSection === column.id;
-                    const ColumnIcon = browseIconMap[column.id] ?? Sparkles;
+                    const meta = browseIconMap[column.id] ?? { icon: Sparkles, accent: '#4f8dfd' };
+                    const ColumnIcon = meta.icon;
 
                     return (
                       <div
                         key={column.id}
                         className={cn(
-                          'group overflow-hidden rounded-xl border transition-all duration-200',
+                          'overflow-hidden rounded-xl border transition-colors',
                           openSection
-                            ? 'border-gray-200 bg-gray-50'
-                            : 'border-gray-100 bg-gray-50/50 hover:border-gray-200 hover:bg-gray-50'
+                            ? 'border-white/[0.14] bg-[#080f1f]'
+                            : 'border-white/[0.07] bg-white/[0.02] hover:border-white/[0.12]'
                         )}
                       >
                         <button
                           type="button"
                           aria-controls={`mobile-browse-section-${column.id}`}
                           aria-expanded={openSection}
-                          className="flex w-full items-center justify-between gap-4 px-3 py-2.5 text-left"
+                          className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left"
                           onClick={() => toggleSection(column.id)}
                         >
                           <div className="flex min-w-0 items-center gap-2.5">
                             <span
-                              className={cn(
-                                'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-all duration-200',
-                                openSection
-                                  ? 'border-gray-300 bg-white text-gray-700 shadow-sm'
-                                  : 'border-gray-200 bg-white text-gray-400 group-hover:text-gray-600'
-                              )}
+                              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/[0.08] bg-[#050a14]"
+                              style={{ color: meta.accent }}
                             >
                               <ColumnIcon className="h-3.5 w-3.5" />
                             </span>
-                            <p className={cn(
-                              'truncate text-sm font-semibold transition-colors',
-                              openSection ? 'text-gray-900' : 'text-gray-700 group-hover:text-gray-900'
-                            )}>
+                            <span className="truncate text-sm font-semibold text-slate-100">
                               {column.title}
-                            </p>
+                            </span>
                           </div>
                           <ChevronDown
                             className={cn(
-                              'h-4 w-4 shrink-0 text-gray-400 transition-all duration-200',
-                              openSection && 'rotate-180 text-gray-600'
+                              'h-4 w-4 shrink-0 text-slate-500 transition-transform duration-200',
+                              openSection && 'rotate-180 text-slate-200'
                             )}
                           />
                         </button>
@@ -316,32 +299,35 @@ export default function MobileNavDrawer({
                               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                               className="overflow-hidden"
                             >
-                              <div className="space-y-0.5 border-t border-gray-100 px-2.5 pb-3 pt-2">
-                                {column.links.map((link) => (
-                                  <Link
-                                    key={link.href}
-                                    href={link.href}
-                                    onClick={onClose}
-                                    className={cn(
-                                      'flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-[13px] font-medium transition-all duration-150',
-                                      isNavPathActive(pathname, link.href)
-                                        ? 'bg-gray-900 text-white'
-                                        : 'text-gray-600 hover:bg-white hover:text-gray-900 hover:shadow-sm'
-                                    )}
-                                  >
-                                    <span>{link.label}</span>
-                                    {'status' in link && link.status === 'coming' && (
-                                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-800">
-                                        Coming Soon
-                                      </span>
-                                    )}
-                                    {'status' in link && link.status === 'beta' && (
-                                      <span className="rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-teal-800">
-                                        Beta
-                                      </span>
-                                    )}
-                                  </Link>
-                                ))}
+                              <div className="space-y-1 border-t border-white/[0.06] px-2.5 pb-2.5 pt-2">
+                                {column.links.map((link) => {
+                                  const linkActive = isNavPathActive(pathname, link.href);
+                                  return (
+                                    <Link
+                                      key={link.href}
+                                      href={link.href}
+                                      onClick={onClose}
+                                      className={cn(
+                                        'flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-[13px] font-medium transition-colors',
+                                        linkActive
+                                          ? 'bg-[#4f8dfd]/18 text-white'
+                                          : 'text-slate-300 hover:bg-white/[0.05] hover:text-white'
+                                      )}
+                                    >
+                                      <span>{link.label}</span>
+                                      {'status' in link && link.status === 'coming' && (
+                                        <span className="rounded-full border border-amber-400/25 bg-amber-400/10 px-2 py-0.5 font-code text-[9px] font-semibold uppercase tracking-wider text-amber-300">
+                                          Coming Soon
+                                        </span>
+                                      )}
+                                      {'status' in link && link.status === 'beta' && (
+                                        <span className="rounded-full border border-[#00d4b8]/25 bg-[#00d4b8]/10 px-2 py-0.5 font-code text-[9px] font-semibold uppercase tracking-wider text-[#00d4b8]">
+                                          Beta
+                                        </span>
+                                      )}
+                                    </Link>
+                                  );
+                                })}
                               </div>
                             </motion.div>
                           )}
@@ -349,19 +335,19 @@ export default function MobileNavDrawer({
                       </div>
                     );
                   })}
-                </motion.div>
+                </div>
               </div>
 
-              {/* Footer auth area */}
-              <div className="border-t border-gray-100 bg-gray-50/80 px-4 py-3 sm:px-5">
+              {/* Footer Auth Area */}
+              <div className="relative z-10 border-t border-white/[0.08] bg-[#03060d] px-4 py-3.5 sm:px-5">
                 {session ? (
                   <>
-                    <div className="group mb-2 flex items-center gap-3 rounded-xl border border-gray-100 bg-white px-3 py-2.5 shadow-sm">
-                      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-gray-50 text-gray-500">
+                    <div className="mb-2.5 flex items-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2.5">
+                      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/[0.08] bg-[#080f1f] text-[#4f8dfd]">
                         <User className="h-4 w-4" />
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold text-gray-900">
+                        <span className="block truncate text-sm font-semibold text-white">
                           {session.user?.name || session.user?.email || 'TypeForge user'}
                         </span>
                       </span>
@@ -373,38 +359,42 @@ export default function MobileNavDrawer({
                           href={link.href}
                           onClick={onClose}
                           className={cn(
-                            'inline-flex items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2.5 text-center text-xs font-semibold transition-all duration-200 sm:text-sm',
+                            'inline-flex items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2.5 text-center text-xs font-semibold transition-colors',
                             isNavPathActive(pathname, link.href)
-                              ? 'border-gray-900 bg-gray-900 text-white'
-                              : 'border-gray-100 bg-white text-gray-700 hover:border-gray-200 hover:bg-gray-50 hover:text-gray-900'
+                              ? 'border-[#4f8dfd]/50 bg-[#4f8dfd]/18 text-white'
+                              : 'border-white/[0.08] bg-white/[0.03] text-slate-300 hover:bg-white/[0.07] hover:text-white'
                           )}
                         >
-                          {link.href === '/dashboard' ? <LayoutDashboard className="h-4 w-4" /> : <User className="h-4 w-4" />}
+                          {link.href === '/dashboard' ? (
+                            <LayoutDashboard className="h-3.5 w-3.5" />
+                          ) : (
+                            <User className="h-3.5 w-3.5" />
+                          )}
                           {link.label}
                         </Link>
                       ))}
                       <button
                         type="button"
                         onClick={onSignOut}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-gray-100 bg-white px-2.5 py-2.5 text-xs font-semibold text-gray-500 transition-all duration-200 hover:border-red-200 hover:bg-red-50 hover:text-red-600 sm:text-sm"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/[0.08] bg-white/[0.03] px-2.5 py-2.5 text-xs font-semibold text-slate-300 transition-colors hover:border-red-500/35 hover:bg-red-500/10 hover:text-red-300"
                       >
-                        <LogOut className="h-4 w-4" />
+                        <LogOut className="h-3.5 w-3.5" />
                         Logout
                       </button>
                     </div>
                   </>
                 ) : (
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-2.5">
                     <button
                       type="button"
                       onClick={onSignIn}
-                      className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 transition-all hover:bg-gray-50"
+                      className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/[0.12] bg-white/[0.04] px-4 py-2.5 text-sm font-semibold text-slate-200 transition-colors hover:border-white/[0.2] hover:bg-white/[0.08] hover:text-white"
                     >
                       <LogIn className="h-4 w-4" />
                       Log in
                     </button>
                     <Link href="/register" onClick={onClose}>
-                      <span className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gray-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-gray-800">
+                      <span className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#4f8dfd] px-4 py-2.5 text-sm font-semibold text-white shadow-[0_6px_24px_rgba(79,141,253,0.28)] transition-colors hover:bg-[#3b7ef6]">
                         Start typing
                         <ArrowRight className="h-3.5 w-3.5" />
                       </span>

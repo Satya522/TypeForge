@@ -5,7 +5,7 @@ import Footer from '@/components/Footer';
 import { redirect } from 'next/navigation';
 
 export const metadata = {
-  title: 'Teacher Portal – TypeForge',
+  title: 'Teacher Portal',
   description: 'Overview of learner progress and group management.',
 };
 

@@ -1,7 +1,7 @@
 import LegalLayout from '@/components/LegalLayout';
 
 export const metadata = {
-  title: 'Privacy Policy | TypeForge',
+  title: 'Privacy Policy',
   description: 'How we handle your data with absolute transparency.',
 };
 
@@ -48,7 +48,7 @@ export default function PrivacyPolicyPage() {
       content: (
         <>
           <p>
-            Your data is stored securely in modern, encrypted databases (Cloud Firestore and Postgres). Authentication is handled entirely by Firebase Auth, meaning your passwords and core credentials are never directly touching our databases.
+            Your data is stored securely in encrypted PostgreSQL databases hosted on Supabase, and authentication is powered by NextAuth with Google, GitHub, and credential-based sessions using hashed passwords.
           </p>
           <p className="mt-4">
             We use industry-standard encryption at rest and in transit. However, no database on earth is 100% impenetrable. While we do everything in our power to secure your data, you use TypeForge at your own risk.

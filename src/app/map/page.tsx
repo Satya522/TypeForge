@@ -13,7 +13,7 @@ import RoadmapClient from './RoadmapClient';
  * and track their overall typing journey with XP, streaks, and analytics.
  */
 export const metadata = {
-  title: 'Roadmap – TypeForge',
+  title: 'Roadmap',
   description: 'Your structured typing mastery journey. From beginner to expert.',
 };
 

@@ -1,8 +1,11 @@
 "use client";
 
+import Footer from '@/components/Footer';
+
 export default function PosturePage() {
   return (
-    <div className="mx-auto max-w-4xl px-6 pb-16 pt-24 sm:pt-28 space-y-8">
+    <div className="flex min-h-screen flex-col bg-[#02050b] text-slate-100">
+      <main className="mx-auto w-full max-w-4xl flex-1 px-6 pb-16 pt-28 space-y-8">
       <div className="space-y-3">
         <span className="inline-flex items-center rounded-full border border-[#6fa7ff]/30 bg-[#08142a]/85 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[#b7d5ff]">
           Ergonomics Guide
@@ -104,6 +107,8 @@ export default function PosturePage() {
           </svg>
         </div>
       </div>
+      </main>
+      <Footer />
     </div>
   );
 }

@@ -7,58 +7,59 @@ import { Button } from '@/components/ui/button';
 
 interface Segment {
   id: string;
+  chapter: string;
   text: string;
   threshold?: number;
   next?: { high?: string; low?: string };
   ending?: string;
 }
 
-/**
- * A simple branching story mode that responds to typing performance. Each segment
- * contains text that the user must type. After finishing a segment, the
- * current WPM is compared against a threshold to decide which branch to
- * follow. At the end of the story, a summary message is displayed.
- */
+const SEGMENTS: Record<string, Segment> = {
+  intro: {
+    id: 'intro',
+    chapter: 'Chapter 1 · Trailhead',
+    text: 'You embark on a journey through a dense forest. Type this sentence to continue.',
+    threshold: 40,
+    next: { high: 'river', low: 'cave' },
+  },
+  river: {
+    id: 'river',
+    chapter: 'Chapter 2A · Silver Rapids',
+    text: 'You arrive at a rushing river. Quickly type these words to build a bridge across.',
+    threshold: 45,
+    next: { high: 'treasure', low: 'swamp' },
+  },
+  cave: {
+    id: 'cave',
+    chapter: 'Chapter 2B · Whispering Cavern',
+    text: 'The path leads you into a dark cave. Carefully type this passage to avoid waking the bats.',
+    threshold: 35,
+    next: { high: 'treasure', low: 'swamp' },
+  },
+  treasure: {
+    id: 'treasure',
+    chapter: 'Finale · Sunken Vault',
+    text: 'You discover a hidden treasure chest. Type this final line to unlock your reward.',
+    ending: 'Congratulations! Your pace and accuracy guided you straight to the sunken vault.',
+  },
+  swamp: {
+    id: 'swamp',
+    chapter: 'Finale · Misty Mire',
+    text: 'You slip into a murky swamp. Type your way out carefully to reach dry ground.',
+    ending: 'Well done! You weathered the mist and completed the expedition.',
+  },
+};
+
 export default function StoryModeClient() {
-  // Define the story segments. Branch based on WPM performance.
-  const segments: Record<string, Segment> = {
-    intro: {
-      id: 'intro',
-      text: 'You embark on a journey through a dense forest. Type this sentence to continue.',
-      threshold: 40,
-      next: { high: 'river', low: 'cave' },
-    },
-    river: {
-      id: 'river',
-      text: 'You arrive at a rushing river. Quickly type these words to build a bridge across.',
-      threshold: 45,
-      next: { high: 'treasure', low: 'swamp' },
-    },
-    cave: {
-      id: 'cave',
-      text: 'The path leads you into a dark cave. Slowly type this passage to avoid waking the bats.',
-      threshold: 35,
-      next: { high: 'treasure', low: 'swamp' },
-    },
-    treasure: {
-      id: 'treasure',
-      text: 'You discover a hidden treasure chest. Type this final line to unlock your reward.',
-      ending: 'Congratulations! You completed the story and found the treasure.',
-    },
-    swamp: {
-      id: 'swamp',
-      text: 'You slip into a murky swamp. Type your way out carefully to reach the end.',
-      ending: 'Well done! You survived the swamp and finished the adventure.',
-    },
-  };
-  // Track current segment key
-  const [currentKey, setCurrentKey] = useState<keyof typeof segments>('intro');
-  const segment = segments[currentKey];
+  const [currentKey, setCurrentKey] = useState<keyof typeof SEGMENTS>('intro');
+  const [stepCount, setStepCount] = useState(1);
+  const [storyEnded, setStoryEnded] = useState(false);
+
+  const segment = SEGMENTS[currentKey];
   const {
     finished,
     typed,
     currentIndex,
-    errors,
     wpm,
     rawWpm,
     accuracy,
@@ -67,46 +68,67 @@ export default function StoryModeClient() {
     restart,
     elapsedMs,
   } = useTypingEngine(segment.text);
-  // Handle key presses
+
   useEffect(() => {
     const listener = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey) return;
-      handleKey(e.key);
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === ' ' || e.key === 'Backspace' || e.key.length === 1) {
+        if (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA') return;
+        if (e.key === ' ') e.preventDefault();
+        handleKey(e.key);
+      }
     };
     window.addEventListener('keydown', listener);
     return () => window.removeEventListener('keydown', listener);
   }, [handleKey]);
-  // When the current segment changes, restart the engine
+
   useEffect(() => {
     restart();
-    // scroll to top for readability
+    setStoryEnded(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [currentKey]);
-  // When finished with a segment, determine next branch or ending
+  }, [currentKey, restart]);
+
   useEffect(() => {
-    if (finished) {
-      const seg = segments[currentKey];
-      if (seg.ending) {
-        // The story ends here; display ending via state
-        return;
-      }
-      // Determine branch
-      if (seg.next) {
-        const threshold = seg.threshold ?? 40;
-        const nextKey = wpm >= threshold ? seg.next.high : seg.next.low;
-        if (nextKey && segments[nextKey]) {
-          setCurrentKey(nextKey as keyof typeof segments);
-        }
+    if (!finished) return;
+    const seg = SEGMENTS[currentKey];
+    if (seg.ending) {
+      setStoryEnded(true);
+      return;
+    }
+    if (seg.next) {
+      const threshold = seg.threshold ?? 40;
+      const nextKey = wpm >= threshold ? seg.next.high : seg.next.low;
+      if (nextKey && SEGMENTS[nextKey]) {
+        const timer = setTimeout(() => {
+          setCurrentKey(nextKey as keyof typeof SEGMENTS);
+          setStepCount((c) => c + 1);
+        }, 450);
+        return () => clearTimeout(timer);
       }
     }
-  }, [finished]);
-  // Determine if story has ending
-  const ending = segment.ending;
+  }, [finished, currentKey, wpm]);
+
+  const handleRestartStory = () => {
+    setCurrentKey('intro');
+    setStepCount(1);
+    setStoryEnded(false);
+    restart();
+  };
+
   return (
     <div className="space-y-6">
-      {!ending ? (
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span className="rounded-full border border-[#4f8dfd]/30 bg-[#4f8dfd]/10 px-3.5 py-1 font-code text-xs text-[#8ab4ff]">
+          {segment.chapter} · Scene {stepCount} / 3
+        </span>
+        <Button variant="secondary" onClick={handleRestartStory}>
+          Restart Story
+        </Button>
+      </div>
+
+      {!storyEnded ? (
         <>
-          <div className="p-4 rounded-lg border border-surface-300 bg-surface-200 min-h-[6rem]">
+          <div className="min-h-[7rem] rounded-2xl border border-white/[0.08] bg-[#060b16] p-5">
             <TypingArea text={segment.text} typed={typed} currentIndex={currentIndex} finished={finished} />
           </div>
           <SessionMetrics
@@ -117,13 +139,27 @@ export default function StoryModeClient() {
             elapsedMs={elapsedMs}
           />
           {finished && (
-            <p className="text-sm text-gray-400">Evaluating performance... proceeding to next part.</p>
+            <p className="text-sm text-[#00d4b8]">
+              Evaluating pace... branching to next scene.
+            </p>
           )}
         </>
       ) : (
-        <div className="p-4 rounded-lg border border-surface-300 bg-surface-200">
-          <p className="text-lg font-semibold text-accent-200 mb-3">Story Completed</p>
-          <p className="text-gray-300">{ending}</p>
+        <div className="space-y-4 rounded-2xl border border-[#00d4b8]/30 bg-[#06101b] p-6">
+          <p className="font-code text-xs uppercase tracking-widest text-[#00d4b8]">
+            Expedition Complete
+          </p>
+          <p className="text-lg font-semibold text-white">{segment.ending}</p>
+          <SessionMetrics
+            wpm={wpm}
+            rawWpm={rawWpm}
+            accuracy={accuracy}
+            progress={100}
+            elapsedMs={elapsedMs}
+          />
+          <Button variant="primary" onClick={handleRestartStory}>
+            Play Another Route
+          </Button>
         </div>
       )}
     </div>

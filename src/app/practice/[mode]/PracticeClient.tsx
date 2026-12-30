@@ -101,6 +101,10 @@ export default function PracticeClient({ text, mode, title, description, timeLim
         });
         const data = await res.json();
 
+        if (res.status === 401) {
+          toast.info('Session complete! Sign in to save WPM & XP.');
+          return;
+        }
         if (!res.ok) {
           toast.error(data.error || 'Failed to save session');
           return;

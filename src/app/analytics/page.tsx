@@ -6,7 +6,7 @@ import AnalyticsDashboard from './AnalyticsDashboard';
 import { aggregateHeatmapFromTelemetry, parseTypingTelemetry } from '@/lib/typingTelemetry';
 
 export const metadata = {
-  title: 'Analytics – TypeForge',
+  title: 'Analytics',
   description: 'Visualize your typing progress and trends over time.',
 };
 

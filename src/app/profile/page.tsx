@@ -6,7 +6,7 @@ import { getProfilePageData } from '@/lib/profile-server'
 import { redirect } from 'next/navigation'
 
 export const metadata = {
-  title: 'Profile – TypeForge',
+  title: 'Profile',
   description: 'View your profile, stats and achievements.',
 }
 

@@ -55,18 +55,36 @@ export function ExpandedSkillModal({
   const [completedChunks, setCompletedChunks] = useState<number>(0);
   const [isFetchingQueue, setIsFetchingQueue] = useState<boolean>(false);
 
+const LOCAL_EXTREME_FALLBACK = [
+  'const [count, setCount] = useState<number>(0);',
+  'await Promise.all([req1(), req2()]);',
+  'export const config = { runtime: "edge" };',
+  'array.reduce((acc, curr) => acc + curr, 0);',
+  'Invoice #4920-A: Total balance due is $4,590.50.',
+  'Q3 Earnings: 45.2% increase YoY, net revenue $2.4M.',
+  'The quick brown fox jumps over the lazy dog.',
+  'Sphinx of black quartz, judge my vow!',
+  'Deployments on port 5432 finished in 1.48s.',
+  'Consistent cadence outperforms erratic bursts.',
+  'return { ok: true, latencyMs: Math.round(dt) };',
+  'Zero latency matters across multi-threaded pipelines.',
+  'Please verify SHA-256 checksum before production release.',
+  'All 46 database tables synced on ap-south-1.',
+  'TypeForge engine ready: 97% accuracy enforced.',
+];
+
   const fetchExtremeQueue = async () => {
     setIsFetchingQueue(true);
     try {
       const res = await fetch('/api/challenges/extreme');
       if (res.ok) {
         const data = await res.json();
-        setQueue(data.queue || []);
+        setQueue(Array.isArray(data.queue) && data.queue.length ? data.queue : LOCAL_EXTREME_FALLBACK);
       } else {
-        setQueue(Array.from({ length: TOTAL_CHUNKS }, () => "API_ERROR_FALLBACK"));
+        setQueue(LOCAL_EXTREME_FALLBACK);
       }
-    } catch (e) {
-      setQueue(Array.from({ length: TOTAL_CHUNKS }, () => "NETWORK_ERROR_FALLBACK"));
+    } catch {
+      setQueue(LOCAL_EXTREME_FALLBACK);
     } finally {
       setIsFetchingQueue(false);
       setCompletedEngines([]);

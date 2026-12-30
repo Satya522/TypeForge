@@ -3,7 +3,7 @@ import Footer from '@/components/Footer';
 import AIPracticeClient from '@/components/AIPracticeClient';
 
 export const metadata = {
-  title: 'AI Practice – TypeForge',
+  title: 'AI Practice',
   description: 'Generate custom practice passages tailored to your interests using AI.',
 };
 

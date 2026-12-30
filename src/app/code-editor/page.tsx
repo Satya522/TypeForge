@@ -1,35 +1,31 @@
-
 import Footer from '@/components/Footer';
 import CodeEditorClient from '@/components/CodeEditorClient';
+import type { Metadata } from 'next';
 
-export const metadata = {
-  title: 'Code Editor – TypeForge',
-  description: 'Practise typing code with real‑time syntax highlighting and dynamic practise sessions.',
+export const metadata: Metadata = {
+  title: 'Code Editor',
+  description: 'Practise typing code with real-time syntax highlighting and dynamic practise sessions.',
 };
 
-/**
- * Code editor page
- *
- * Presents a minimal syntax‑highlighting code editor built with Prism.js.
- * Users can write or paste code in several languages, preview the
- * highlighted output, and then launch a typing practise session based
- * on their input. This feature helps developers improve typing skills
- * while reinforcing familiar programming syntax.
- */
 export default function CodeEditorPage() {
   return (
-    <>
-      
-      <main className="pt-24 pb-12 px-6 mx-auto max-w-4xl space-y-6">
-        <h1 className="text-3xl font-bold text-gray-100">Advanced Code Editor</h1>
-        <p className="text-gray-300">
-          Type or paste your favourite code snippets and practise typing with real‑time
-          syntax highlighting. Select your language and start a session when you&apos;re
-          ready.
-        </p>
+    <div
+      style={{ fontFamily: "'Google Sans', system-ui, sans-serif" }}
+      className="flex min-h-screen flex-col bg-[#02050b] text-slate-100"
+    >
+      <main className="mx-auto w-full max-w-4xl flex-1 space-y-6 px-4 pb-16 pt-28 sm:px-6">
+        <div>
+          <p className="font-code text-xs uppercase tracking-[0.2em] text-[#4f8dfd]">
+            Developer Sandbox
+          </p>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-white">Code Editor</h1>
+          <p className="mt-2 max-w-2xl text-sm text-slate-400">
+            Write or paste your favourite code snippets, inspect live syntax highlighting, and launch a typing drill immediately.
+          </p>
+        </div>
         <CodeEditorClient />
       </main>
       <Footer />
-    </>
+    </div>
   );
 }

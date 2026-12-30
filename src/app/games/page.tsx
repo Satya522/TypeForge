@@ -3,7 +3,7 @@ import Footer from '@/components/Footer';
 import GamesHubClient from './GamesHubClient';
 
 export const metadata = {
-  title: 'Games – TypeForge',
+  title: 'Games',
   description: 'Typing mini‑games to sharpen your skills.',
 };
 

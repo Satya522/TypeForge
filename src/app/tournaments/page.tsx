@@ -1,67 +1,65 @@
-
 import Footer from '@/components/Footer';
 import Link from 'next/link';
+import type { Metadata } from 'next';
 
-export const metadata = {
-  title: 'Tournaments – TypeForge',
-  description: 'Compete in scheduled typing tournaments against other users.',
+export const metadata: Metadata = {
+  title: 'Tournaments',
+  description: 'Upcoming seasonal typing brackets and scheduled TypeForge competitions.',
 };
 
-/**
- * Typing tournaments page
- *
- * Displays a list of scheduled tournaments and allows users to join
- * upcoming events. Real‑time competitions will require websocket support
- * and server infrastructure; this page currently showcases static
- * tournament entries.
- */
 export default function TournamentsPage() {
-  // Sample tournament schedule
   const tournaments = [
     {
       id: 1,
-      name: 'Weekly Sprint',
-      date: '2026-04-01',
-      description: '30‑second speed race with up to 20 participants.',
+      name: 'Weekly Sprint Bracket',
+      date: 'Q1 2027 · Scheduled',
+      description: '30-second high-velocity knockouts across verified brackets.',
     },
     {
       id: 2,
       name: 'Accuracy Showdown',
-      date: '2026-04-08',
-      description: '60‑second accuracy challenge. Consistency matters!',
+      date: 'Q1 2027 · Scheduled',
+      description: '60-second 98%+ minimum accuracy survival challenge.',
     },
     {
       id: 3,
-      name: 'All‑Star Marathon',
-      date: '2026-04-15',
-      description: '120‑second endurance race. Long form passages.',
+      name: 'Developer Code Open',
+      date: 'Q2 2027 · Scheduled',
+      description: '120-second TypeScript and Python endurance qualifiers.',
     },
   ];
+
   return (
-    <>
-      
-      <main className="pt-24 pb-12 px-6 mx-auto max-w-4xl">
-        <h1 className="text-3xl font-bold text-gray-100 mb-4">Live Tournaments</h1>
-        <p className="text-gray-300 mb-6">
-          Join a scheduled tournament to compete against other typists in real time.
-          Leaderboards and chat will be available during live events. The
-          infrastructure powering tournaments is still under development; this
-          page shows upcoming events as a preview.
+    <div
+      style={{ fontFamily: "'Google Sans', system-ui, sans-serif" }}
+      className="flex min-h-screen flex-col bg-[#02050b] text-slate-100"
+    >
+      <main className="mx-auto w-full max-w-4xl flex-1 px-4 pb-16 pt-28 sm:px-6">
+        <span className="inline-flex rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 font-code text-[11px] uppercase tracking-[0.2em] text-amber-300">
+          Coming Soon
+        </span>
+        <h1 className="mt-3 text-3xl font-bold tracking-tight text-white">Tournaments</h1>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">
+          Scheduled live multi-round brackets are currently in development for an upcoming release. In the meantime, test your pace in Solo vs Ghost Bots or ranked practice drills.
         </p>
-        <div className="divide-y divide-surface-300 border border-surface-300 rounded-lg bg-surface-200">
+
+        <div className="mt-8 divide-y divide-white/[0.06] overflow-hidden rounded-2xl border border-white/[0.08] bg-[#060b16]">
           {tournaments.map((t) => (
-            <div key={t.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between">
+            <div key={t.id} className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
               <div>
-                <h3 className="font-medium text-gray-100">{t.name}</h3>
-                <p className="text-sm text-gray-400">{t.description}</p>
-                <p className="text-xs text-gray-500 mt-1">{t.date}</p>
+                <h2 className="text-base font-semibold text-white">{t.name}</h2>
+                <p className="mt-1 text-sm text-slate-400">{t.description}</p>
+                <p className="mt-2 font-code text-xs text-slate-500">{t.date}</p>
               </div>
-              <div className="mt-3 sm:mt-0">
+              <div className="flex shrink-0 items-center gap-3">
+                <span className="rounded-full border border-amber-400/25 bg-amber-400/10 px-3 py-1 font-code text-[10px] uppercase tracking-wider text-amber-300">
+                  Coming Soon
+                </span>
                 <Link
                   href="/race"
-                  className="inline-flex items-center text-accent-200 hover:underline text-sm"
+                  className="rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-[#4f8dfd]/50 hover:text-white"
                 >
-                  Join
+                  Practice Race
                 </Link>
               </div>
             </div>
@@ -69,6 +67,6 @@ export default function TournamentsPage() {
         </div>
       </main>
       <Footer />
-    </>
+    </div>
   );
 }

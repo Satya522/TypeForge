@@ -114,7 +114,9 @@ export default function MicroLessonClient({ blocks, lessonId, xpReward }: MicroL
               }),
             });
             const data = await res.json();
-            if (!res.ok) {
+            if (res.status === 401) {
+              toast.info('Lesson finished! Sign in to save your +' + xpReward + ' XP progress.');
+            } else if (!res.ok) {
               toast.error(data.error || 'Failed to save result');
             } else {
               toast.success('Lesson completed! +' + xpReward + ' XP');

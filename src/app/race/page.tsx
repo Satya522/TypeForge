@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import Footer from '@/components/Footer';
 import { Button } from '@/components/ui/button';
 import { getCommunitySocket } from '@/lib/socket';
 import { useTypingEngine } from '@/hooks/useTypingEngine';
 import TypingArea from '@/components/TypingArea';
 import type { Socket } from 'socket.io-client';
+import { Bot, LogOut, Play, Trophy, Users } from 'lucide-react';
 
 interface RacePlayer {
   id: string;
@@ -24,8 +26,16 @@ interface RaceState {
   players: RacePlayer[];
 }
 
+const GHOST_SENTENCES = [
+  'The TypeForge engine measures every millisecond between finger strikes so clean consistency wins over frantic bursts.',
+  'Great typists read two words ahead while maintaining neutral wrists and calm breathing across the sprint.',
+  'Precision turns complex code and long prose into effortless muscle memory without constant backspacing.',
+];
+
 export default function RacePage() {
   const [socket, setSocket] = useState<Socket | null>(null);
+  const [socketReady, setSocketReady] = useState(false);
+  const [soloGhostMode, setSoloGhostMode] = useState(false);
   const [lobbyState, setLobbyState] = useState<'menu' | 'waiting' | 'countdown' | 'racing' | 'finished'>('menu');
   const [raceId, setRaceId] = useState('');
   const [joinId, setJoinId] = useState('');
@@ -37,7 +47,6 @@ export default function RacePage() {
 
   const {
     handleKey,
-    started: typingStarted,
     finished: typingFinished,
     typed,
     currentIndex,
@@ -47,16 +56,20 @@ export default function RacePage() {
   } = useTypingEngine(sentence);
 
   const prevProgressRef = useRef({ progress: 0, wpm: 0 });
+  const ghostIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
     const s = getCommunitySocket();
     if (!s) return;
-    
-    // Attempt connection
+
     s.connect();
-    
-    // Authenticate / Join as guest
-    s.emit('user:join', { name: 'Racer_' + Math.floor(Math.random() * 1000) });
+    s.on('connect', () => {
+      setSocketReady(true);
+      s.emit('user:join', { name: 'Racer_' + Math.floor(Math.random() * 1000) });
+    });
+    s.on('connect_error', () => {
+      setSocketReady(false);
+    });
     setSocket(s);
 
     s.on('race:created', (race: RaceState) => {
@@ -67,9 +80,7 @@ export default function RacePage() {
       setErrorMsg('');
     });
 
-    s.on('race:updated', (race: RaceState) => {
-      setPlayers(race.players);
-    });
+    s.on('race:updated', (race: RaceState) => setPlayers(race.players));
 
     s.on('race:countdown', ({ seconds }: { seconds: number }) => {
       setLobbyState('countdown');
@@ -82,26 +93,24 @@ export default function RacePage() {
       }, 1000);
     });
 
-    s.on('race:started', (race: RaceState) => {
+    s.on('race:started', () => {
       setLobbyState('racing');
-      restart(); // Reset typing engine
+      restart();
     });
 
-    s.on('race:progress', ({ players }: { players: RacePlayer[] }) => {
-      setPlayers(players);
-    });
+    s.on('race:progress', ({ players }: { players: RacePlayer[] }) => setPlayers(players));
 
     s.on('race:finished', ({ results }: { results: RacePlayer[] }) => {
       setLobbyState('finished');
       setPlayers(results);
-      if (results.length > 0) {
-        setWinner(results[0]);
-      }
+      if (results.length > 0) setWinner(results[0]);
     });
 
     s.on('error', (msg: string) => setErrorMsg(msg));
 
     return () => {
+      s.off('connect');
+      s.off('connect_error');
       s.off('race:created');
       s.off('race:updated');
       s.off('race:countdown');
@@ -112,10 +121,61 @@ export default function RacePage() {
     };
   }, [restart]);
 
-  // Sync typing engine progress to server
+  // Ghost bot solo race simulation when offline
   useEffect(() => {
-    if (lobbyState !== 'racing' || !socket) return;
-    
+    if (!soloGhostMode || lobbyState !== 'racing') return;
+
+    const charLength = Math.max(sentence.length, 60);
+    const botSpeeds: Record<string, number> = {
+      'ghost-1': 58,
+      'ghost-2': 74,
+      'ghost-3': 92,
+    };
+
+    ghostIntervalRef.current = setInterval(() => {
+      setPlayers((prev) =>
+        prev.map((player) => {
+          if (player.id === 'you') {
+            return {
+              ...player,
+              wpm,
+              progress: typingProgress,
+              finished: typingFinished,
+            };
+          }
+          const botWpm = botSpeeds[player.id] || 65;
+          const pctPerTick = ((botWpm * 5) / 60 / charLength) * 25;
+          const nextProg = Math.min(100, player.progress + pctPerTick);
+          return {
+            ...player,
+            wpm: botWpm,
+            progress: Math.round(nextProg),
+            finished: nextProg >= 100,
+          };
+        })
+      );
+    }, 250);
+
+    return () => {
+      if (ghostIntervalRef.current) clearInterval(ghostIntervalRef.current);
+    };
+  }, [soloGhostMode, lobbyState, sentence.length, wpm, typingProgress, typingFinished]);
+
+  useEffect(() => {
+    if (soloGhostMode && lobbyState === 'racing' && typingFinished) {
+      if (ghostIntervalRef.current) clearInterval(ghostIntervalRef.current);
+      const finalPlayers = players
+        .map((p) => (p.id === 'you' ? { ...p, wpm, progress: 100, finished: true } : p))
+        .sort((a, b) => b.progress - a.progress || b.wpm - a.wpm);
+      setPlayers(finalPlayers);
+      setWinner(finalPlayers[0] || null);
+      setLobbyState('finished');
+    }
+  }, [soloGhostMode, lobbyState, typingFinished, players, wpm]);
+
+  useEffect(() => {
+    if (soloGhostMode || lobbyState !== 'racing' || !socket) return;
+
     const interval = setInterval(() => {
       const pRef = prevProgressRef.current;
       if (pRef.progress !== typingProgress || pRef.wpm !== wpm) {
@@ -123,23 +183,22 @@ export default function RacePage() {
           raceId,
           progress: typingProgress,
           wpm,
-          intervals: [] // Dummy intervals for anti-cheat placeholder
+          intervals: [],
         });
         prevProgressRef.current = { progress: typingProgress, wpm };
       }
-    }, 500); // 2 updates per second
+    }, 500);
 
     return () => clearInterval(interval);
-  }, [lobbyState, socket, raceId, typingProgress, wpm]);
+  }, [soloGhostMode, lobbyState, socket, raceId, typingProgress, wpm]);
 
-  // Handle global keyboard input during race
   useEffect(() => {
     if (lobbyState !== 'racing' || typingFinished) return;
-    
+
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Tab') return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.key.length === 1 || e.key === 'Backspace') {
+      if (e.key.length === 1 || e.key === 'Backspace' || e.key === ' ') {
         e.preventDefault();
         handleKey(e.key);
       }
@@ -149,13 +208,47 @@ export default function RacePage() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [lobbyState, typingFinished, handleKey]);
 
+  const startGhostRace = () => {
+    setErrorMsg('');
+    setSoloGhostMode(true);
+    setWinner(null);
+    const chosen = GHOST_SENTENCES[Math.floor(Math.random() * GHOST_SENTENCES.length)];
+    setSentence(chosen);
+    setPlayers([
+      { id: 'you', name: 'You', color: '#4f8dfd', wpm: 0, progress: 0, finished: false },
+      { id: 'ghost-1', name: 'Pace Bot (58 WPM)', color: '#00d4b8', wpm: 58, progress: 0, finished: false },
+      { id: 'ghost-2', name: 'Cadence Bot (74 WPM)', color: '#a78bfa', wpm: 74, progress: 0, finished: false },
+      { id: 'ghost-3', name: 'Apex Bot (92 WPM)', color: '#ffcf4a', wpm: 92, progress: 0, finished: false },
+    ]);
+    setLobbyState('racing');
+    restart();
+  };
+
+  const exitToMenu = () => {
+    if (ghostIntervalRef.current) clearInterval(ghostIntervalRef.current);
+    setSoloGhostMode(false);
+    setLobbyState('menu');
+    setPlayers([]);
+    setRaceId('');
+    setWinner(null);
+  };
 
   const handleCreateRace = () => {
+    if (!socketReady) {
+      startGhostRace();
+      return;
+    }
+    setSoloGhostMode(false);
     socket?.emit('race:create', { maxPlayers: 4 });
   };
 
   const handleJoinRace = () => {
     if (!joinId.trim()) return;
+    if (!socketReady) {
+      setErrorMsg('Live multiplayer relay is offline in this environment. Launch Solo vs Ghost Bots instead.');
+      return;
+    }
+    setSoloGhostMode(false);
     socket?.emit('race:join', joinId.trim());
     setRaceId(joinId.trim());
     setLobbyState('waiting');
@@ -166,44 +259,95 @@ export default function RacePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#02050b] flex flex-col font-sans">
-      <div className="mx-auto max-w-4xl py-16 px-6 flex-1 w-full">
-        <h1 className="text-4xl font-bold mb-8 text-white">Live Multiplayer Race</h1>
-        
+    <div
+      style={{ fontFamily: "'Google Sans', system-ui, sans-serif" }}
+      className="flex min-h-screen flex-col bg-[#02050b] text-slate-100"
+    >
+      <main className="mx-auto w-full max-w-4xl flex-1 px-4 pb-16 pt-28 sm:px-6">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.08] pb-5">
+          <div>
+            <p className="font-code text-xs uppercase tracking-[0.2em] text-[#4f8dfd]">
+              Speed Sprints
+            </p>
+            <h1 className="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+              Live &amp; Ghost Race Arena
+            </h1>
+          </div>
+          {lobbyState !== 'menu' && (
+            <Button variant="secondary" onClick={exitToMenu}>
+              <LogOut className="mr-2 h-4 w-4" />
+              Exit Lobby
+            </Button>
+          )}
+        </div>
+
+        {!socketReady && lobbyState === 'menu' && (
+          <div className="mb-6 rounded-2xl border border-[#4f8dfd]/30 bg-[#4f8dfd]/[0.08] px-5 py-4 text-sm text-slate-200">
+            Live multiplayer WebSocket relay is currently offline in serverless production. Start an instant <strong>Solo vs Ghost Bots</strong> sprint right now!
+          </div>
+        )}
+
         {errorMsg && (
-          <div className="bg-rose-500/20 border border-rose-500 text-rose-300 p-4 rounded-md mb-6">
+          <div className="mb-6 rounded-xl border border-rose-500/40 bg-rose-500/15 p-4 text-sm text-rose-200">
             {errorMsg}
           </div>
         )}
 
         {lobbyState === 'menu' && (
-          <div className="space-y-8 bg-surface-200/50 p-8 rounded-xl border border-surface-300">
-            <div>
-              <h2 className="text-xl text-white mb-4">Create a New Race</h2>
-              <Button onClick={handleCreateRace} className="w-full sm:w-auto">Create Lobby</Button>
-            </div>
-            <div className="border-t border-surface-300 pt-8">
-              <h2 className="text-xl text-white mb-4">Join an Existing Race</h2>
-              <div className="flex gap-4">
-                <input
-                  type="text"
-                  placeholder="Enter Race ID"
-                  value={joinId}
-                  onChange={(e) => setJoinId(e.target.value)}
-                  className="bg-surface-300 text-white px-4 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-accent-200 w-full sm:w-64"
-                />
-                <Button onClick={handleJoinRace} variant="secondary">Join</Button>
+          <div className="grid gap-6 md:grid-cols-2">
+            <div className="flex flex-col justify-between rounded-2xl border border-[#4f8dfd]/30 bg-[#060b16] p-6">
+              <div>
+                <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#4f8dfd]/30 bg-[#4f8dfd]/15 text-[#4f8dfd]">
+                  <Bot className="h-5 w-5" />
+                </div>
+                <h2 className="text-xl font-bold text-white">Solo vs Ghost Bots</h2>
+                <p className="mt-2 text-sm text-slate-400">
+                  Race against calibrated 58, 74, and 92 WPM AI pacers with zero waiting.
+                </p>
               </div>
+              <Button onClick={startGhostRace} className="mt-6 w-full">
+                <Play className="mr-2 h-4 w-4" />
+                Start Ghost Sprint
+              </Button>
+            </div>
+
+            <div className="flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#060b16] p-6">
+              <div>
+                <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] text-slate-300">
+                  <Users className="h-5 w-5" />
+                </div>
+                <h2 className="text-xl font-bold text-white">Private Room</h2>
+                <p className="mt-2 text-sm text-slate-400">
+                  {socketReady
+                    ? 'Create or join a live lobby code with friends.'
+                    : 'Multiplayer room creation activates when the WebSocket server is attached.'}
+                </p>
+                <div className="mt-4 flex gap-2">
+                  <input
+                    type="text"
+                    placeholder="Enter Race ID"
+                    value={joinId}
+                    onChange={(e) => setJoinId(e.target.value)}
+                    className="w-full rounded-xl border border-white/12 bg-[#02050b] px-3.5 py-2 text-sm text-white placeholder:text-slate-500 focus:border-[#4f8dfd] focus:outline-none"
+                  />
+                  <Button onClick={handleJoinRace} variant="secondary" disabled={!socketReady}>
+                    Join
+                  </Button>
+                </div>
+              </div>
+              <Button onClick={handleCreateRace} variant="secondary" className="mt-4 w-full">
+                {socketReady ? 'Create Multiplayer Lobby' : 'Launch Solo Warmup'}
+              </Button>
             </div>
           </div>
         )}
 
         {lobbyState === 'waiting' && (
           <div className="space-y-6">
-            <div className="bg-surface-200/50 p-6 rounded-xl border border-surface-300 flex justify-between items-center">
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/[0.08] bg-[#060b16] p-6">
               <div>
-                <p className="text-sm text-gray-400">Race ID (Share this with friends)</p>
-                <p className="text-2xl font-mono text-white">{raceId}</p>
+                <p className="font-code text-xs uppercase tracking-wider text-slate-400">Race ID</p>
+                <p className="mt-1 font-code text-2xl font-bold text-white">{raceId}</p>
               </div>
               {players[0]?.id === socket?.id && (
                 <Button onClick={handleStartRace} disabled={players.length < 1}>
@@ -212,13 +356,13 @@ export default function RacePage() {
               )}
             </div>
 
-            <div className="bg-surface-200/50 p-6 rounded-xl border border-surface-300">
-              <h3 className="text-lg text-white mb-4">Players in Lobby ({players.length}/4)</h3>
+            <div className="rounded-2xl border border-white/[0.08] bg-[#060b16] p-6">
+              <h2 className="mb-4 text-lg font-semibold text-white">Players in Lobby ({players.length}/4)</h2>
               <div className="space-y-3">
                 {players.map((p) => (
-                  <div key={p.id} className="flex items-center gap-3 bg-surface-300 p-3 rounded-md">
-                    <div className="w-4 h-4 rounded-full" style={{ backgroundColor: p.color }} />
-                    <span className="text-white">{p.name} {p.id === socket?.id ? '(You)' : ''}</span>
+                  <div key={p.id} className="flex items-center gap-3 rounded-xl bg-white/[0.04] p-3">
+                    <div className="h-3.5 w-3.5 rounded-full" style={{ backgroundColor: p.color }} />
+                    <span className="text-sm text-white">{p.name} {p.id === socket?.id ? '(You)' : ''}</span>
                   </div>
                 ))}
               </div>
@@ -227,9 +371,9 @@ export default function RacePage() {
         )}
 
         {lobbyState === 'countdown' && (
-          <div className="flex flex-col items-center justify-center py-20 space-y-6">
-            <h2 className="text-2xl text-gray-300">Get Ready!</h2>
-            <div className="text-8xl font-bold text-accent-200 animate-pulse">
+          <div className="flex flex-col items-center justify-center space-y-6 py-20">
+            <h2 className="text-2xl text-slate-300">Get Ready!</h2>
+            <div className="animate-pulse font-code text-8xl font-bold text-[#4f8dfd]">
               {countdown}
             </div>
           </div>
@@ -237,16 +381,16 @@ export default function RacePage() {
 
         {(lobbyState === 'racing' || lobbyState === 'finished') && (
           <div className="space-y-8">
-            <div className="bg-surface-200/50 p-6 rounded-xl border border-surface-300 space-y-6">
+            <div className="space-y-5 rounded-2xl border border-white/[0.08] bg-[#060b16] p-6">
               {players.map((p) => (
-                <div key={p.id} className="space-y-2 relative">
+                <div key={p.id} className="space-y-2">
                   <div className="flex justify-between text-sm">
-                    <span style={{ color: p.color }} className="font-medium">
+                    <span style={{ color: p.color }} className="font-semibold">
                       {p.name} {p.id === socket?.id ? '(You)' : ''}
                     </span>
-                    <span className="text-gray-400">{p.wpm} WPM</span>
+                    <span className="font-code text-slate-400">{p.wpm} WPM</span>
                   </div>
-                  <div className="h-4 bg-surface-400 rounded-full overflow-hidden relative">
+                  <div className="h-3.5 overflow-hidden rounded-full bg-white/[0.07]">
                     <div
                       className="h-full transition-all duration-300 ease-out"
                       style={{ width: `${p.progress}%`, backgroundColor: p.color }}
@@ -257,7 +401,7 @@ export default function RacePage() {
             </div>
 
             {lobbyState === 'racing' ? (
-              <div className="bg-surface-100 p-8 rounded-xl border border-surface-300 shadow-2xl mt-8">
+              <div className="rounded-2xl border border-white/[0.1] bg-[#060b16] p-6 shadow-2xl">
                 <TypingArea
                   text={sentence}
                   typed={typed}
@@ -266,21 +410,24 @@ export default function RacePage() {
                 />
               </div>
             ) : (
-              <div className="bg-surface-200/50 p-8 rounded-xl border border-surface-300 text-center space-y-6 mt-8">
-                <h2 className="text-3xl text-white font-bold">Race Finished!</h2>
+              <div className="space-y-5 rounded-2xl border border-white/[0.1] bg-[#060b16] p-8 text-center">
+                <Trophy className="mx-auto h-10 w-10 text-[#ffcf4a]" />
+                <h2 className="text-3xl font-bold text-white">Race Finished!</h2>
                 {winner && (
-                  <div className="text-xl">
-                    <span className="text-gray-400">Winner: </span>
-                    <span style={{ color: winner.color }} className="font-bold">{winner.name}</span>
-                    <span className="text-gray-400"> with {winner.wpm} WPM</span>
-                  </div>
+                  <p className="text-lg text-slate-300">
+                    Leader: <span style={{ color: winner.color }} className="font-bold">{winner.name}</span> ({winner.wpm} WPM)
+                  </p>
                 )}
-                <Button onClick={() => setLobbyState('menu')} className="mt-4">Back to Lobby</Button>
+                <div className="flex flex-wrap justify-center gap-3">
+                  <Button onClick={startGhostRace}>Race Again</Button>
+                  <Button variant="secondary" onClick={exitToMenu}>Back to Lobby</Button>
+                </div>
               </div>
             )}
           </div>
         )}
-      </div>
+      </main>
+      <Footer />
     </div>
   );
 }

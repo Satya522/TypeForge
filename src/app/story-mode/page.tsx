@@ -1,33 +1,31 @@
-
 import Footer from '@/components/Footer';
 import StoryModeClient from '@/components/StoryModeClient';
+import type { Metadata } from 'next';
 
-export const metadata = {
-  title: 'Story Mode – TypeForge',
+export const metadata: Metadata = {
+  title: 'Story Mode',
   description: 'Embark on a branching adventure where your typing performance shapes the narrative.',
 };
 
-/**
- * Story mode page
- *
- * Provides an adaptive, game‑like experience where the route through the
- * story changes based on the user’s WPM at each segment. Users type
- * through different passages and are rewarded with different endings.
- */
 export default function StoryModePage() {
   return (
-    <>
-      
-      <main className="pt-24 pb-12 px-6 mx-auto max-w-4xl space-y-6">
-        <h1 className="text-3xl font-bold text-gray-100">Adaptive Story Mode</h1>
-        <p className="text-gray-300">
-          Choose your own adventure by typing your way through each part of the story. Your
-          speed and accuracy determine which path you take. See if you can reach
-          the treasure!
-        </p>
+    <div
+      style={{ fontFamily: "'Google Sans', system-ui, sans-serif" }}
+      className="flex min-h-screen flex-col bg-[#02050b] text-slate-100"
+    >
+      <main className="mx-auto w-full max-w-4xl flex-1 space-y-6 px-4 pb-16 pt-28 sm:px-6">
+        <div>
+          <p className="font-code text-xs uppercase tracking-[0.2em] text-[#4f8dfd]">
+            Narrative Typing
+          </p>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-white">Adaptive Story Mode</h1>
+          <p className="mt-2 max-w-2xl text-sm text-slate-400">
+            Branch through different chapters based on your live WPM. Maintain steady precision to uncover the hidden vault.
+          </p>
+        </div>
         <StoryModeClient />
       </main>
       <Footer />
-    </>
+    </div>
   );
 }

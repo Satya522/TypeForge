@@ -3,7 +3,7 @@ import Footer from '@/components/Footer';
 import CodePracticeClient from './CodePracticeClient';
 
 export const metadata = {
-  title: 'Code Practice – TypeForge',
+  title: 'Code Practice',
   description: 'Practice typing with code snippets from your favorite gists.',
 };
 

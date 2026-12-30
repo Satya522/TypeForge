@@ -6,7 +6,7 @@ import SettingsClient from './SettingsClient'
 import { redirect } from 'next/navigation'
 
 export const metadata = {
-  title: 'Settings – TypeForge',
+  title: 'Settings',
   description: 'Manage your account and preferences.',
 }
 

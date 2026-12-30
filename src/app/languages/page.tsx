@@ -1,5 +1,7 @@
 "use client";
+
 import { useState, useEffect } from 'react';
+import Footer from '@/components/Footer';
 import { Button } from '@/components/ui/button';
 import {
   SUPPORTED_LANGUAGES,
@@ -10,23 +12,23 @@ import {
 const translations: Record<string, { heading: string; description: string }> = {
   en: {
     heading: 'Choose Your Language',
-    description: 'Select a language to preview how the interface could look. This is a preview and does not translate the entire app yet.',
+    description: 'Select a language preference for localized typing passages and interface previews.',
   },
   hi: {
     heading: 'अपनी भाषा चुनें',
-    description: 'यहाँ भाषा चुनें और इंटरफेस कैसे दिखेगा इसका पूर्वावलोकन करें। यह केवल पूर्वावलोकन है, पूरा ऐप अभी अनुवादित नहीं है।',
+    description: 'स्थानीयकृत टाइपिंग अभ्यास और इंटरफ़ेस पूर्वावलोकन के लिए अपनी भाषा चुनें।',
   },
   es: {
     heading: 'Elige tu idioma',
-    description: 'Selecciona un idioma para obtener una vista previa de cómo podría verse la interfaz. Esta es una vista previa y aún no traduce toda la aplicación.',
+    description: 'Selecciona un idioma preferido para practicar escritura localizada y ver la interfaz.',
   },
   fr: {
     heading: 'Choisissez votre langue',
-    description: 'Sélectionnez une langue pour prévisualiser l’interface. Ceci est un aperçu et ne traduit pas encore toute l’application.',
+    description: 'Sélectionnez une langue pour prévisualiser les exercices et les libellés localisés.',
   },
   de: {
     heading: 'Wähle deine Sprache',
-    description: 'Wähle eine Sprache, um eine Vorschau der Oberfläche zu sehen. Dies ist eine Vorschau und übersetzt noch nicht die gesamte App.',
+    description: 'Wähle eine Sprache, um lokalisierte Übungen und Oberflächen-Vorschauen zu testen.',
   },
 };
 
@@ -47,29 +49,43 @@ export default function LanguagesPage() {
   const t = translations[lang as keyof typeof translations] ?? translations.en;
 
   return (
-    <div className="mx-auto max-w-3xl py-16 px-6 space-y-6">
-      <h1 className="text-3xl font-bold mb-4">{t.heading}</h1>
-      <p className="text-gray-300 max-w-prose">{t.description}</p>
-      <div className="mt-4 flex flex-wrap gap-3">
-        {SUPPORTED_LANGUAGES.map((language) => (
-          <Button
-            key={language.code}
-            variant={lang === language.code ? 'primary' : 'secondary'}
-            onClick={() => handleSetLang(language.code)}
-          >
-            {language.nativeLabel}
-          </Button>
-        ))}
-      </div>
-      <div className="mt-8 p-4 border border-surface-300 rounded-lg bg-surface-200">
-        <p className="text-gray-300">
-          {lang === 'en' && 'Hello! This is a demonstration of how localized content might appear.'}
-          {lang === 'hi' && 'नमस्ते! यह localized सामग्री कैसे दिख सकती है इसका प्रदर्शन है।'}
-          {lang === 'es' && '¡Hola! Esta es una demostración de cómo podría aparecer contenido localizado.'}
-          {lang === 'fr' && 'Bonjour ! Ceci montre comment le contenu localisé pourrait apparaître.'}
-          {lang === 'de' && 'Hallo! Dies zeigt, wie lokalisierte Inhalte aussehen könnten.'}
-        </p>
-      </div>
+    <div
+      style={{ fontFamily: "'Google Sans', system-ui, sans-serif" }}
+      className="flex min-h-screen flex-col bg-[#02050b] text-slate-100"
+    >
+      <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 pb-16 pt-28 sm:px-6">
+        <div className="flex items-center gap-3">
+          <span className="rounded-full border border-[#00d4b8]/30 bg-[#00d4b8]/10 px-3 py-1 font-code text-[11px] uppercase tracking-[0.2em] text-[#00d4b8]">
+            Beta Preview
+          </span>
+        </div>
+        <h1 className="text-3xl font-bold tracking-tight text-white">{t.heading}</h1>
+        <p className="max-w-prose text-sm leading-relaxed text-slate-400">{t.description}</p>
+        <div className="mt-4 flex flex-wrap gap-3">
+          {SUPPORTED_LANGUAGES.map((language) => (
+            <Button
+              key={language.code}
+              variant={lang === language.code ? 'primary' : 'secondary'}
+              onClick={() => handleSetLang(language.code)}
+            >
+              {language.nativeLabel}
+            </Button>
+          ))}
+        </div>
+        <div className="mt-8 rounded-2xl border border-white/[0.08] bg-[#060b16] p-6">
+          <p className="font-code text-[11px] uppercase tracking-wider text-slate-500">
+            Sample Preview ({lang.toUpperCase()})
+          </p>
+          <p className="mt-3 text-base text-slate-200">
+            {lang === 'en' && 'Hello! Precision turns every deliberate keystroke into clean velocity.'}
+            {lang === 'hi' && 'नमस्ते! सटीकता हर टाइप किए गए अक्षर को सहज गति में बदल देती है।'}
+            {lang === 'es' && '¡Hola! La precisión transforma cada pulsación constante en velocidad real.'}
+            {lang === 'fr' && 'Bonjour ! La précision transforme chaque frappe régulière en vitesse fluide.'}
+            {lang === 'de' && 'Hallo! Präzision verwandelt jeden sauberen Tastenanschlag in mühelose Geschwindigkeit.'}
+          </p>
+        </div>
+      </main>
+      <Footer />
     </div>
   );
 }

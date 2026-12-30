@@ -7,7 +7,7 @@ import { aggregateHeatmapFromTelemetry, parseTypingTelemetry } from '@/lib/typin
 import DashboardExperience, { type DashboardPayload } from './DashboardExperience';
 
 export const metadata = {
-  title: 'Dashboard – TypeForge',
+  title: 'Dashboard',
   description: 'Your personal dashboard overview and quick access to your typing journey.',
 };
 
