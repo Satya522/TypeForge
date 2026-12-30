@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import {
   CloudLightning, Gauge, ShieldAlert, Terminal, Leaf,
   Crosshair, Zap, BrainCircuit, Headphones, Command,
-  Gamepad2, X, Keyboard, Sparkles
+  Gamepad2, X, Keyboard, Sparkles, Bug
 } from 'lucide-react';
 import LetterGame from '@/components/LetterGame';
 import NeonSprintGame from '@/components/NeonSprintGame';
@@ -17,6 +17,8 @@ import SyntaxShooterGame from '@/components/SyntaxShooterGame';
 import MemoryMatrixGame from '@/components/MemoryMatrixGame';
 import TypeRacerGame from '@/components/TypeRacerGame';
 import PredatorBossGame from '@/components/PredatorBossGame';
+import RhythmTyperGame from '@/components/RhythmTyperGame';
+import BugHunterGame from '@/components/BugHunterGame';
 
 const GAMES = [
   {
@@ -110,10 +112,10 @@ const GAMES = [
   {
     id: 'rhythm-typer',
     title: 'Rhythm Typer',
-    description: 'Sync your keystrokes to an energetic EDM beat. Get combo multipliers.',
+    description: 'Sync your keystrokes to an energetic Web Audio synth beat for up to 4x multipliers.',
     icon: Headphones,
     image: '/media/games/rhythm%20typer.png',
-    status: 'coming_soon',
+    status: 'online',
     color: 'text-fuchsia-400',
     bg: 'bg-fuchsia-400/10',
     border: 'hover:border-fuchsia-400/30'
@@ -139,6 +141,17 @@ const GAMES = [
     color: 'text-purple-400',
     bg: 'bg-purple-500/15',
     border: 'hover:border-purple-400/40'
+  },
+  {
+    id: 'bug-hunter',
+    title: 'Bug Hunter',
+    description: 'Diff Surgeon: Spot syntax & logic bugs in TS/React/Python/SQL and type only the clean fix patch.',
+    icon: Bug,
+    image: '',
+    status: 'online',
+    color: 'text-[#00d4b8]',
+    bg: 'bg-[#00d4b8]/15',
+    border: 'hover:border-[#00d4b8]/40'
   }
 ];
 
@@ -148,6 +161,8 @@ const KEYDOWN_ONLY_GAMES = new Set([
   'code-breaker',
   'terminal-hacker',
   'predator-boss',
+  'rhythm-typer',
+  'bug-hunter',
 ]);
 
 export default function GamesHubClient() {
@@ -247,6 +262,10 @@ export default function GamesHubClient() {
             <TypeRacerGame />
           ) : activeGame === 'predator-boss' ? (
             <PredatorBossGame />
+          ) : activeGame === 'rhythm-typer' ? (
+            <RhythmTyperGame />
+          ) : activeGame === 'bug-hunter' ? (
+            <BugHunterGame />
           ) : (
             <div className="flex h-full w-full items-center justify-center">
               <div className="text-center text-gray-500">

@@ -402,8 +402,8 @@ export default function PredatorBossGame() {
         />
       )}
 
-      {/* Top HUD (with right clearance for global Exit button) */}
-      <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-[#040711]/90 px-4 py-3 pr-24 sm:px-6 sm:pr-32">
+      {/* Top HUD (with right clearance for global Exit & mobile Keyboard buttons) */}
+      <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-[#040711]/90 px-4 py-3 pr-36 sm:px-6 lg:pr-32">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-400/35 bg-cyan-500/15 text-cyan-300 shadow-[0_0_20px_rgba(34,211,238,0.2)]">
             <Brain className="h-5 w-5" />
