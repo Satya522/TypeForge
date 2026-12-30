@@ -34,10 +34,12 @@ const MODE_VISUALS: Record<string, {
  * ══════════════════════════════════════════════════════════════════════════ */
 export function ExpandedSkillModal({ 
   skill, 
-  onClose 
+  onClose,
+  onMastered,
 }: { 
   skill: any, 
-  onClose: () => void 
+  onClose: () => void,
+  onMastered?: (skillId: string) => void,
 }) {
   const Icon = skill.icon || Zap;
   const mode = skill.id as ChallengeMode;
@@ -256,7 +258,7 @@ const LOCAL_EXTREME_FALLBACK = [
                 <Shield className="w-4 h-4" /> Mastery Protocol
               </p>
               <p className="text-sm text-zinc-500 leading-relaxed">
-                Complete <strong className="text-zinc-300">3 sequential challenges</strong> with <strong className={visual.accentText}>&ge;97% global accuracy</strong>. Each engine must be cleared before the next unlocks.
+                Complete <strong className="text-zinc-300">{mode === 'parallel_processing' ? '15 rapid thread switches' : '3 sequential rounds'}</strong> with <strong className={visual.accentText}>&ge;97% global accuracy</strong>. Each engine must be cleared in order.
               </p>
             </motion.div>
 
@@ -433,7 +435,10 @@ const LOCAL_EXTREME_FALLBACK = [
                           animate={{ y: 0, opacity: 1 }}
                           transition={{ delay: 0.8 }}
                           whileHover={{ scale: 1.05 }}
-                          onClick={onClose}
+                          onClick={() => {
+                            onMastered?.(skill.id);
+                            onClose();
+                          }}
                           className={cn(
                             "px-12 py-4 text-white font-black uppercase tracking-[0.25em] text-sm rounded-full transition-all",
                             visual.accentBg,

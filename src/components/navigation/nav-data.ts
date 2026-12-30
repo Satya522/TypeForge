@@ -155,6 +155,7 @@ export function isNavPathActive(pathname: string, href: string) {
   const normalizedHref = normalizeNavPath(href);
 
   if (normalizedHref === '/') return pathname === '/';
+  if (normalizedHref === '/learn' && pathname.startsWith('/lesson/')) return true;
   return pathname === normalizedHref || pathname.startsWith(`${normalizedHref}/`);
 }
 

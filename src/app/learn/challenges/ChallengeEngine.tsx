@@ -168,7 +168,14 @@ const MODE_THEMES: Record<ChallengeMode, {
  *  MASSIVE TEXT POOLS — Real, diverse, challenging content
  * ══════════════════════════════════════════════════════════════════════════ */
 const TEXT_POOLS: Record<ChallengeMode, string[]> = {
-  parallel_processing: [],
+  parallel_processing: [
+    'const [count, setCount] = useState<number>(0);',
+    'await Promise.all([fetchStats(), syncProfile()]);',
+    'Invoice #4920-A: Total balance due is $4,590.50.',
+    'Deployments on port 5432 finished in 1.48s.',
+    'Consistent finger cadence outperforms reckless bursts.',
+    'export const runtime = "nodejs";',
+  ],
   devour_engine: [
     'The server crashed at 3:47 AM and nobody noticed until morning.',
     'Quantum entanglement allows particles to share states instantly.',
@@ -304,7 +311,7 @@ export default function ChallengeEngine({ mode, isGlobalManaged, isActive = true
       if (isActive && forcedText) {
         setTextToType(forcedText);
         resetInternalState();
-        setTimeout(() => inputRef.current?.focus(), 10);
+        setTimeout(() => inputRef.current?.focus(), 60);
       } else if (isActive && !forcedText) {
         resetChallenge();
       } else if (!isActive && !isCompleted) {
@@ -315,6 +322,13 @@ export default function ChallengeEngine({ mode, isGlobalManaged, isActive = true
       resetChallenge();
     }
   }, [mode, isActive, forcedText, isGlobalManaged, isCompleted]);
+
+  useEffect(() => {
+    if (isActive && !isCompleted && status !== 'failed' && status !== 'mastered' && status !== 'finished') {
+      const t = setTimeout(() => inputRef.current?.focus(), 80);
+      return () => clearTimeout(t);
+    }
+  }, [isActive, isCompleted, status]);
 
   const resetInternalState = () => {
     setInput('');
@@ -336,8 +350,8 @@ export default function ChallengeEngine({ mode, isGlobalManaged, isActive = true
   };
 
   const resetChallenge = () => {
-    const pool = TEXT_POOLS[mode] || TEXT_POOLS.flow_state;
-    const newText = pool[Math.floor(Math.random() * pool.length)] || '';
+    const pool = TEXT_POOLS[mode]?.length ? TEXT_POOLS[mode] : TEXT_POOLS.flow_state;
+    const newText = forcedText || pool[Math.floor(Math.random() * pool.length)] || '';
     setTextToType(newText);
     resetInternalState();
     if (isActive) {
@@ -387,10 +401,10 @@ export default function ChallengeEngine({ mode, isGlobalManaged, isActive = true
   // Visual mechanics engine (the beating heart)
   useEffect(() => {
     let interval: NodeJS.Timeout;
-    
-    // Phantom reflex: delayed trigger
-    if (mode === 'phantom_reflex' && status === 'idle' && isActive && !isCompleted && textToType) {
-      const delay = Math.random() * 2500 + 1500; // 1.5-4s random delay
+
+    // Phantom reflex: arm random burst once focused
+    if (mode === 'phantom_reflex' && status === 'idle' && isActive && !isCompleted && isFocused && textToType && !phantomReady) {
+      const delay = Math.random() * 2000 + 1200; // 1.2-3.2s random delay
       const timeout = setTimeout(() => {
         setPhantomFlash(true);
         setTimeout(() => setPhantomFlash(false), 150);
@@ -400,59 +414,64 @@ export default function ChallengeEngine({ mode, isGlobalManaged, isActive = true
       return () => clearTimeout(timeout);
     }
 
-    if (status === 'typing' || (mode === 'phantom_reflex' && phantomReady && status === 'idle')) {
+    const shouldTick =
+      (status === 'typing' && isFocused) ||
+      (mode === 'infinite_recall' && isFocused && !isMemoryHidden && isActive && !isCompleted && status !== 'failed' && status !== 'finished' && status !== 'mastered') ||
+      (mode === 'phantom_reflex' && phantomReady && status === 'idle' && isFocused);
+
+    if (shouldTick) {
       interval = setInterval(() => {
         setTimeElapsed(prev => {
           const t = prev + 100;
 
-          // Infinite Recall: countdown then hide
+          // Infinite Recall: countdown 3.5s on focus then hide sequence
           if (mode === 'infinite_recall') {
-            if (t <= 3000) {
-              setMemoryCountdown(Math.ceil((3000 - t) / 1000));
+            if (t <= 3500) {
+              setMemoryCountdown(Math.ceil((3500 - t) / 1000));
             }
-            if (t > 3000 && !isMemoryHidden) {
+            if (t > 3500 && !isMemoryHidden) {
               setIsMemoryHidden(true);
               setMemoryCountdown(0);
             }
           }
 
-          // Devour Engine: draining opacity
-          if (mode === 'devour_engine') {
-            setOpacityFade(prev => {
-              const newVal = Math.max(0, prev - 0.015);
+          // Devour Engine: draining opacity while typing
+          if (mode === 'devour_engine' && status === 'typing') {
+            setOpacityFade(prevOpacity => {
+              const newVal = Math.max(0, prevOpacity - 0.015);
               if (newVal <= 0.01) setStatus('failed');
               return newVal;
             });
           }
 
-          // Chaos Sync: insane screen distortion
-          if (mode === 'chaos_sync') {
-            const intensity = Math.min(1, t / 8000); // Ramps up over 8 seconds
+          // Chaos Sync: distortion scales up during active typing
+          if (mode === 'chaos_sync' && status === 'typing') {
+            const intensity = Math.min(1, t / 8000);
             setChaosOffset({
-              x: (Math.random() - 0.5) * 30 * intensity,
-              y: (Math.random() - 0.5) * 25 * intensity,
-              rotate: (Math.random() - 0.5) * 8 * intensity,
+              x: (Math.random() - 0.5) * 28 * intensity,
+              y: (Math.random() - 0.5) * 22 * intensity,
+              rotate: (Math.random() - 0.5) * 7 * intensity,
               scale: 1 + (Math.random() - 0.5) * 0.06 * intensity,
             });
-            setChaosHue(prev => (prev + 15) % 360);
+            setChaosHue(prevHue => (prevHue + 15) % 360);
           }
 
           // Hyper Focus: heartbeat pulse
-          if (mode === 'hyper_focus' && t % 1000 === 0) {
+          if (mode === 'hyper_focus' && status === 'typing' && t % 1000 === 0) {
             setHeartbeatPulse(true);
             setTimeout(() => setHeartbeatPulse(false), 200);
           }
 
           // Flow State: check pause
           if (mode === 'flow_state' && status === 'typing') {
-            if (Date.now() - lastKeystrokeTime > 1500) {
+            if (Date.now() - lastKeystrokeTime > 1600) {
               setStatus('failed');
             }
           }
 
-          // Phantom Reflex: reaction window 
+          // Phantom Reflex: reaction window after flash
           if (mode === 'phantom_reflex' && phantomReady && status === 'idle') {
-            if (Date.now() - lastKeystrokeTime > 1200) {
+            if (Date.now() - lastKeystrokeTime > 1800) {
               setStatus('failed');
             }
           }
@@ -462,7 +481,7 @@ export default function ChallengeEngine({ mode, isGlobalManaged, isActive = true
       }, 100);
     }
     return () => clearInterval(interval);
-  }, [status, mode, phantomReady, isActive, isCompleted, textToType, isMemoryHidden, lastKeystrokeTime]);
+  }, [status, mode, phantomReady, isActive, isCompleted, isFocused, textToType, isMemoryHidden, lastKeystrokeTime]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (status === 'failed' || status === 'mastered' || status === 'finished') return;
@@ -562,11 +581,11 @@ export default function ChallengeEngine({ mode, isGlobalManaged, isActive = true
       
       if (i < input.length) {
         colorClass = theme.typedGlow;
-        // Keyboard instinct: show asterisks for typed chars
+        // Keyboard instinct: show asterisks for typed chars while preserving visible word boundaries
         if (mode === 'keyboard_instinct') {
           return (
             <span key={i} className={cn("transition-colors duration-75 inline-block", theme.typedGlow)}>
-              <span className="opacity-60">*</span>
+              <span className="opacity-65">{char === ' ' ? '\u00A0' : '*'}</span>
             </span>
           );
         }
@@ -781,11 +800,12 @@ export default function ChallengeEngine({ mode, isGlobalManaged, isActive = true
       <input 
         ref={inputRef}
         type="text" 
+        aria-label={`${theme.label} typing input`}
         value={input}
         onChange={handleInputChange}
         onFocus={() => setIsFocused(true)}
         onBlur={() => setIsFocused(false)}
-        className="fixed -top-[2000px] left-0 opacity-0 pointer-events-none w-px h-px"
+        className="fixed top-0 left-0 opacity-0 pointer-events-none w-px h-px -z-50"
         autoComplete="off"
         autoCorrect="off"
         autoCapitalize="off"

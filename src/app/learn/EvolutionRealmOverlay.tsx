@@ -30,18 +30,19 @@ export interface Skill {
   progress: number;
 }
 
-// TODO: REVERT ALL THESE TO isUnlocked: false ONCE TESTING/LAYOUT REVIEW IS DONE
+const STORAGE_KEY = 'typeforge_evolution_mastered';
+
 const UNIQUE_SKILLS: Skill[] = [
-  { id: 'parallel_processing', name: 'Parallel Processing', description: 'Train brain multitasking and rapid context switching with 3 parallel typing boxes.', icon: Activity, rarity: 'Epic', xpReward: 500, isUnlocked: true, progress: 100 },
-  { id: 'devour_engine', name: 'Devour Engine', description: 'Train ultra-fast text consumption. Text continuously fades and speeds up.', icon: Zap, rarity: 'Legendary', xpReward: 800, isUnlocked: true, progress: 40 },
-  { id: 'infinite_recall', name: 'Infinite Recall', description: 'Train advanced memory typing. Text appears briefly then disappears entirely.', icon: Brain, rarity: 'Legendary', xpReward: 1000, isUnlocked: true, progress: 10 },
-  { id: 'phantom_reflex', name: 'Phantom Reflex', description: 'Train near-instant key transition reflexes with unpredictable sudden bursts.', icon: Ghost, rarity: 'Epic', xpReward: 700, isUnlocked: true, progress: 5 },
-  { id: 'chaos_sync', name: 'Chaos Sync', description: 'Train typing stability under extreme chaos. Screen distortions and moving text.', icon: Target, rarity: 'Legendary', xpReward: 1500, isUnlocked: true, progress: 0 },
-  { id: 'hyper_focus', name: 'Hyper Focus Core', description: 'Deep concentration endurance. Zero distraction mode with heavy punishments.', icon: Aperture, rarity: 'Epic', xpReward: 900, isUnlocked: true, progress: 0 },
-  { id: 'code_assimilation', name: 'Code Assimilation', description: 'Developer-level mastery. Rapidly changing HTML, CSS, JS, and JSON syntax.', icon: Code, rarity: 'Rare', xpReward: 400, isUnlocked: true, progress: 0 },
-  { id: 'flow_state', name: 'Flow State', description: 'Continuous rhythm typing. Speed is synchronized with your accuracy.', icon: Waves, rarity: 'Epic', xpReward: 800, isUnlocked: true, progress: 0 },
-  { id: 'precision_dominion', name: 'Precision Dominion', description: 'Perfect accuracy control. Extremely difficult text with tiny error margins.', icon: Crosshair, rarity: 'Legendary', xpReward: 2000, isUnlocked: true, progress: 0 },
-  { id: 'keyboard_instinct', name: 'Keyboard Instinct', description: 'Subconscious typing mastery. Blind typing sequences with adaptive scaling.', icon: EyeOff, rarity: 'Legendary', xpReward: 5000, isUnlocked: true, progress: 0 },
+  { id: 'parallel_processing', name: 'Parallel Processing', description: 'Train brain multitasking and rapid context switching across 3 parallel typing boxes.', icon: Activity, rarity: 'Epic', xpReward: 500, isUnlocked: true, progress: 0 },
+  { id: 'devour_engine', name: 'Devour Engine', description: 'Train ultra-fast text consumption before signal entropy drains to zero.', icon: Zap, rarity: 'Legendary', xpReward: 800, isUnlocked: true, progress: 0 },
+  { id: 'infinite_recall', name: 'Infinite Recall', description: 'Memorize the cipher during the countdown flash, then recall it cleanly.', icon: Brain, rarity: 'Legendary', xpReward: 1000, isUnlocked: true, progress: 0 },
+  { id: 'phantom_reflex', name: 'Phantom Reflex', description: 'React instantly when the ghost signal flashes across the cortex.', icon: Ghost, rarity: 'Epic', xpReward: 700, isUnlocked: true, progress: 0 },
+  { id: 'chaos_sync', name: 'Chaos Sync', description: 'Maintain typing stability through screen distortions and shifting geometry.', icon: Target, rarity: 'Legendary', xpReward: 1500, isUnlocked: true, progress: 0 },
+  { id: 'hyper_focus', name: 'Hyper Focus Core', description: 'Zero-tolerance endurance. A single mistyped key resets the protocol.', icon: Aperture, rarity: 'Epic', xpReward: 900, isUnlocked: true, progress: 0 },
+  { id: 'code_assimilation', name: 'Code Assimilation', description: 'Developer-level syntax assimilation across TypeScript, SQL, Regex, and CLI.', icon: Code, rarity: 'Rare', xpReward: 400, isUnlocked: true, progress: 0 },
+  { id: 'flow_state', name: 'Flow State', description: 'Continuous rhythm typing. Pausing longer than 1.6s breaks the chain.', icon: Waves, rarity: 'Epic', xpReward: 800, isUnlocked: true, progress: 0 },
+  { id: 'precision_dominion', name: 'Precision Dominion', description: 'Surgical control across dense punctuation and mixed symbol sequences.', icon: Crosshair, rarity: 'Legendary', xpReward: 2000, isUnlocked: true, progress: 0 },
+  { id: 'keyboard_instinct', name: 'Keyboard Instinct', description: 'Blind touch-typing protocol where typed keystrokes turn into masked stars.', icon: EyeOff, rarity: 'Legendary', xpReward: 5000, isUnlocked: true, progress: 0 },
 ];
 
 const rarityColors = {
@@ -173,7 +174,7 @@ function SkillCard({ skill, onClick }: { skill: Skill; onClick: () => void }) {
               "text-[10px] font-black uppercase tracking-[0.25em] px-3 py-1 rounded-full border",
               isLocked ? "bg-zinc-900 border-white/5 text-zinc-600" : `bg-black/50 border-white/10 ${rarityText[skill.rarity]} shadow-[0_0_15px_rgba(0,0,0,0.5)]`
             )}>
-              {skill.rarity}
+              {skill.progress >= 100 ? 'MASTERED' : skill.rarity}
             </span>
           </div>
         </div>
@@ -225,13 +226,29 @@ export default function EvolutionRealmOverlay({
   onClose: () => void 
 }) {
   const [selectedSkill, setSelectedSkill] = useState<Skill | null>(null);
+  const [masteredIds, setMasteredIds] = useState<string[]>([]);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const lenisRef = useRef<any>(null);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) setMasteredIds(JSON.parse(saved));
+    } catch {}
   }, []);
+
+  const markSkillMastered = (skillId: string) => {
+    setMasteredIds((prev) => {
+      if (prev.includes(skillId)) return prev;
+      const next = [...prev, skillId];
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
 
   // Body lock & Scroll reset
   useEffect(() => {
@@ -346,21 +363,27 @@ export default function EvolutionRealmOverlay({
 
               {/* Staggered Skills Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 pb-20">
-                {UNIQUE_SKILLS.map((skill, index) => (
-                  <motion.div
-                    key={skill.id}
-                    initial={{ opacity: 0, y: 50, scale: 0.95 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    transition={{ 
-                      duration: 0.7, 
-                      delay: 0.5 + (index * 0.08), 
-                      ease: [0.21, 0.47, 0.32, 0.98] 
-                    }}
-                    className="flex"
-                  >
-                    <SkillCard skill={skill} onClick={() => setSelectedSkill(skill)} />
-                  </motion.div>
-                ))}
+                {UNIQUE_SKILLS.map((rawSkill, index) => {
+                  const skill = {
+                    ...rawSkill,
+                    progress: masteredIds.includes(rawSkill.id) ? 100 : rawSkill.progress,
+                  };
+                  return (
+                    <motion.div
+                      key={skill.id}
+                      initial={{ opacity: 0, y: 50, scale: 0.95 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      transition={{ 
+                        duration: 0.7, 
+                        delay: 0.5 + (index * 0.08), 
+                        ease: [0.21, 0.47, 0.32, 0.98] 
+                      }}
+                      className="flex"
+                    >
+                      <SkillCard skill={skill} onClick={() => setSelectedSkill(skill)} />
+                    </motion.div>
+                  );
+                })}
               </div>
 
               {/* Bottom Fade Gradient for smooth scroll feeling */}
@@ -372,6 +395,7 @@ export default function EvolutionRealmOverlay({
             {selectedSkill && (
               <ExpandedSkillModal 
                 skill={selectedSkill} 
+                onMastered={markSkillMastered}
                 onClose={() => setSelectedSkill(null)} 
               />
             )}

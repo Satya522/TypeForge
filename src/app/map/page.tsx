@@ -1,18 +1,12 @@
 import { getServerAuthSession } from '@/lib/auth';
 import prisma from '@/lib/prisma';
-
 import Footer from '@/components/Footer';
-import { redirect } from 'next/navigation';
+import Link from 'next/link';
 import RoadmapClient from './RoadmapClient';
+import { Sparkles } from 'lucide-react';
+import type { Metadata } from 'next';
 
-/**
- * Roadmap page — Premium structured learning journey
- *
- * Displays all lesson paths in a visual, progress-tracked layout.
- * Users can navigate to lessons they've unlocked, see completion stats,
- * and track their overall typing journey with XP, streaks, and analytics.
- */
-export const metadata = {
+export const metadata: Metadata = {
   title: 'Roadmap',
   description: 'Your structured typing mastery journey. From beginner to expert.',
 };
@@ -21,30 +15,8 @@ export const dynamic = 'force-dynamic';
 
 export default async function MapPage() {
   const session = await getServerAuthSession();
-  if (!session?.user?.id) {
-    return (
-      <>
-        <main className="flex-1 w-full max-w-[1400px] mx-auto px-4 sm:px-8 xl:px-12 pt-24 pb-20 sm:pt-32">
-          <div className="flex flex-col items-center justify-center min-h-[60vh] text-center">
-            <div className="inline-flex items-center gap-2 px-3 py-1 mb-6 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-xs font-bold tracking-widest uppercase">
-              <div className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse" />
-              Roadmap
-            </div>
-            <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-white mb-4">Your Typing Journey</h1>
-            <p className="text-lg text-gray-400 max-w-xl mb-8">Sign in to unlock your personalized roadmap, track your progress across learning paths, and see your XP and streaks.</p>
-            <a href="/login?callbackUrl=/map" className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition-all duration-200 shadow-[0_4px_20px_rgba(99,102,241,0.3)] hover:shadow-[0_8px_30px_rgba(99,102,241,0.4)]">
-              Sign in to view Roadmap
-            </a>
-          </div>
-        </main>
-        <Footer />
-      </>
-    );
-  }
+  const userId = session?.user?.id ?? null;
 
-  const userId = session.user.id;
-
-  // Fetch all data in parallel for performance
   const [paths, progresses, streak] = await Promise.all([
     prisma.lessonPath.findMany({
       include: {
@@ -57,23 +29,20 @@ export default async function MapPage() {
       },
       orderBy: { order: 'asc' },
     }),
-    prisma.userLessonProgress.findMany({
-      where: { userId },
-    }),
-    prisma.streakTracking.findFirst({
-      where: { userId },
-    }),
+    userId
+      ? prisma.userLessonProgress.findMany({ where: { userId } })
+      : Promise.resolve([]),
+    userId
+      ? prisma.streakTracking.findFirst({ where: { userId } })
+      : Promise.resolve(null),
   ]);
 
-  // Build progress lookup
   const progressMap = Object.fromEntries(progresses.map((p) => [p.lessonId, p]));
 
-  // Calculate total XP earned
   let totalXP = 0;
   let totalCompleted = 0;
   let totalLessons = 0;
 
-  // Transform data for client
   const pathSections = paths.map((path) => {
     let completedCount = 0;
 
@@ -81,10 +50,8 @@ export default async function MapPage() {
       totalLessons++;
       const progress = progressMap[lesson.id];
       const isCompleted = !!progress?.completed;
-
-      // Unlock logic: first lesson always unlocked, or if previous lesson completed
       const prevLesson = index > 0 ? path.lessons[index - 1] : null;
-      const isUnlocked = index === 0 || (prevLesson && !!progressMap[prevLesson.id]?.completed);
+      const isUnlocked = !userId || index === 0 || (prevLesson && !!progressMap[prevLesson.id]?.completed);
 
       if (isCompleted) {
         completedCount++;
@@ -92,13 +59,9 @@ export default async function MapPage() {
         totalXP += lesson.xpReward;
       }
 
-      // Determine status
       let status: 'completed' | 'current' | 'locked' = 'locked';
-      if (isCompleted) {
-        status = 'completed';
-      } else if (isUnlocked) {
-        status = 'current';
-      }
+      if (isCompleted) status = 'completed';
+      else if (isUnlocked) status = 'current';
 
       return {
         id: lesson.id,
@@ -129,8 +92,21 @@ export default async function MapPage() {
 
   return (
     <>
-      
-      <main className="flex-1 w-full max-w-[1400px] mx-auto px-4 sm:px-8 xl:px-12 pt-24 pb-20 sm:pt-32">
+      <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 pb-20 pt-24 sm:px-8 sm:pt-32 xl:px-12">
+        {!userId && (
+          <div className="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#4f8dfd]/25 bg-[#4f8dfd]/[0.06] px-5 py-3.5 text-sm text-slate-200">
+            <span className="inline-flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-[#4f8dfd]" />
+              Previewing full public curriculum. Sign in to save lesson XP, stars, and streak progress.
+            </span>
+            <Link
+              href="/login?callbackUrl=/map"
+              className="rounded-full bg-[#4f8dfd] px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#3b7ef6]"
+            >
+              Log in
+            </Link>
+          </div>
+        )}
         <RoadmapClient
           paths={pathSections}
           totalXP={totalXP}
