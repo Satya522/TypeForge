@@ -255,7 +255,7 @@ export default function TerminalHackerGame() {
             className="w-full h-full flex flex-col p-6 text-teal-400 z-10 relative"
           >
             {/* Top HUD */}
-            <div className="flex justify-between items-center mb-4 border-b border-teal-500/30 pb-4">
+            <div className="flex justify-between items-center gap-4 pr-24 sm:pr-28 mb-4 border-b border-teal-500/30 pb-4">
               <div className="flex items-center gap-4">
                 <Command className="w-6 h-6 text-teal-300" />
                 <div>

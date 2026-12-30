@@ -266,7 +266,7 @@ export default function MemoryMatrixGame() {
 
       {/* Main HUD */}
       {(gameState === "memorize" || gameState === "recall") && (
-        <div className="absolute top-6 left-8 right-8 flex justify-between items-start z-20 pointer-events-none">
+        <div className="absolute top-14 sm:top-4 left-4 sm:left-8 right-4 sm:right-28 flex justify-between items-start gap-3 z-20 pointer-events-none">
           <motion.div initial={{ x: -20, opacity: 0 }} animate={{ x: 0, opacity: 1 }} className="flex gap-6">
             <div className="bg-[#0f0418]/80 backdrop-blur-xl border border-pink-500/20 px-6 py-4 rounded-2xl flex flex-col shadow-[0_0_30px_rgba(232,121,249,0.1)]">
                <span className="text-[10px] text-pink-400/60 font-black tracking-[0.3em] uppercase mb-1">Matrix Level</span>

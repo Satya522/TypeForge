@@ -280,7 +280,7 @@ const LOCAL_EXTREME_FALLBACK = [
           /* ═══ PHASE 2: Challenge Arena ═══ */
           <div className="p-8 lg:p-10 flex flex-col max-h-[90vh] overflow-y-auto custom-scrollbar flex-1 min-h-[65vh]">
             {/* Header with global progress */}
-            <div className="flex items-center justify-between mb-6 pb-4 border-b border-white/[0.04]">
+            <div className="flex items-center justify-between gap-4 pr-14 mb-6 pb-4 border-b border-white/[0.04]">
               <div className="flex items-center gap-4">
                 <div className={cn("flex h-10 w-10 items-center justify-center rounded-xl border", visual.borderAccent, `${visual.glowFrom.replace('from-', 'bg-').replace('/10', '/10')}`)}>
                   <Icon className={cn("h-5 w-5", visual.accentText)} />
