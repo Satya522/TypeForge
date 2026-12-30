@@ -60,7 +60,7 @@ export default function MicroLessonClient({
     getTelemetrySnapshot,
   } = useTypingEngine(current.content);
 
-  const [agg, setAgg] = useState({
+  const aggRef = useRef({
     correct: 0,
     typed: 0,
     errors: 0,
@@ -68,6 +68,7 @@ export default function MicroLessonClient({
   });
   const telemetryBlocksRef = useRef<TypingTelemetryPayload[]>([]);
   const handledFinishRef = useRef<string | null>(null);
+  const advanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const listener = (e: KeyboardEvent) => {
@@ -95,24 +96,23 @@ export default function MicroLessonClient({
       telemetryBlocksRef.current.push(currentTelemetry);
     }
 
-    const nextCorrect = agg.correct + correctChars;
-    const nextTyped = agg.typed + typedChars;
-    const nextErrors = agg.errors + errors;
-    const nextTime = agg.time + elapsedMs;
+    const nextCorrect = aggRef.current.correct + correctChars;
+    const nextTyped = aggRef.current.typed + typedChars;
+    const nextErrors = aggRef.current.errors + errors;
+    const nextTime = aggRef.current.time + elapsedMs;
 
-    setAgg({
+    aggRef.current = {
       correct: nextCorrect,
       typed: nextTyped,
       errors: nextErrors,
       time: nextTime,
-    });
+    };
 
     if (blockIndex < blocks.length - 1) {
-      const timer = setTimeout(() => {
+      if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current);
+      advanceTimerRef.current = setTimeout(() => {
         setBlockIndex((idx) => idx + 1);
-        restart();
-      }, 450);
-      return () => clearTimeout(timer);
+      }, 350);
     } else {
       const safeMinutes = Math.max(nextTime / 60000, 0.01);
       const totalWpm = Math.round((nextCorrect / 5) / safeMinutes);
@@ -172,13 +172,8 @@ export default function MicroLessonClient({
     elapsedMs,
     blockIndex,
     blocks.length,
-    agg.correct,
-    agg.errors,
-    agg.time,
-    agg.typed,
     lessonId,
     xpReward,
-    restart,
   ]);
 
   useEffect(() => {
@@ -188,18 +183,23 @@ export default function MicroLessonClient({
   }, [blockIndex, restart]);
 
   useEffect(() => {
+    if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current);
     telemetryBlocksRef.current = [];
     handledFinishRef.current = null;
+    aggRef.current = { correct: 0, typed: 0, errors: 0, time: 0 };
     setSummary(null);
     setBlockIndex(0);
-    setAgg({ correct: 0, typed: 0, errors: 0, time: 0 });
+    return () => {
+      if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current);
+    };
   }, [lessonId]);
 
   const handleRestartFullLesson = () => {
+    if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current);
     telemetryBlocksRef.current = [];
     handledFinishRef.current = null;
+    aggRef.current = { correct: 0, typed: 0, errors: 0, time: 0 };
     setSummary(null);
-    setAgg({ correct: 0, typed: 0, errors: 0, time: 0 });
     setBlockIndex(0);
     restart();
   };
