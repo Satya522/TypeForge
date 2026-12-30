@@ -3,7 +3,7 @@ import prisma from '@/lib/prisma';
 import Footer from '@/components/Footer';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Hand, Lock, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Hand, Layers, Lock, Play, ShieldCheck, Sparkles } from 'lucide-react';
 import type { Metadata } from 'next';
 import { LESSON_PASS_ACCURACY, hasPassedLesson } from '@/lib/curriculum';
 
@@ -26,7 +26,12 @@ export default async function LearnPathPage({ params }: LearnPathPageProps) {
   const { slug } = await params;
   const path = await prisma.lessonPath.findUnique({
     where: { slug },
-    include: { lessons: { orderBy: { order: 'asc' } } },
+    include: {
+      lessons: {
+        orderBy: { order: 'asc' },
+        include: { _count: { select: { contentBlocks: true } } },
+      },
+    },
   });
   if (!path) notFound();
 
@@ -41,6 +46,12 @@ export default async function LearnPathPage({ params }: LearnPathPageProps) {
   }
 
   const completedCount = path.lessons.filter((l) => hasPassedLesson(progressMap[l.id])).length;
+  const totalDrills = path.lessons.reduce((sum, l) => sum + l._count.contentBlocks, 0);
+  const nextActiveLesson =
+    path.lessons.find((lesson, index) => {
+      const unlocked = !userId || index === 0 || hasPassedLesson(progressMap[path.lessons[index - 1].id]);
+      return unlocked && !hasPassedLesson(progressMap[lesson.id]);
+    }) ?? path.lessons[0];
 
   return (
     <>
@@ -63,6 +74,10 @@ export default async function LearnPathPage({ params }: LearnPathPageProps) {
                 <span className="inline-flex items-center gap-2 rounded-full border border-[#4f8dfd]/30 bg-[#4f8dfd]/10 px-3 py-1 font-code text-[11px] uppercase tracking-[0.2em] text-[#4f8dfd]">
                   {path.difficulty} Curriculum
                 </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 font-code text-[11px] text-slate-300">
+                  <Layers className="h-3.5 w-3.5 text-[#a78bfa]" />
+                  {path.lessons.length} Lessons · {totalDrills} Drills
+                </span>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-[#00d4b8]/30 bg-[#00d4b8]/10 px-3 py-1 font-code text-[11px] text-[#00d4b8]">
                   <ShieldCheck className="h-3.5 w-3.5" />
                   {LESSON_PASS_ACCURACY}%+ Accuracy Unlock Gate
@@ -78,22 +93,33 @@ export default async function LearnPathPage({ params }: LearnPathPageProps) {
               )}
             </div>
 
-            {userId ? (
-              <div className="rounded-xl border border-white/[0.08] bg-[#060b16] px-4 py-2.5 text-right">
-                <p className="font-code text-[10px] uppercase tracking-widest text-slate-500">Path Progress</p>
-                <p className="font-code text-base font-bold text-[#00d4b8]">
-                  {completedCount} / {path.lessons.length} mastered
-                </p>
-              </div>
-            ) : (
-              <Link
-                href={`/login?callbackUrl=/learn/${encodeURIComponent(path.slug)}`}
-                className="inline-flex items-center gap-2 rounded-full border border-[#00d4b8]/30 bg-[#00d4b8]/10 px-4 py-2 text-xs font-semibold text-[#00d4b8] transition-colors hover:bg-[#00d4b8]/20"
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                Sign in to save XP & unlock progression
-              </Link>
-            )}
+            <div className="flex flex-wrap items-center gap-3">
+              {nextActiveLesson && (
+                <Link
+                  href={`/lesson/${nextActiveLesson.slug}`}
+                  className="inline-flex items-center gap-2 rounded-full bg-[#4f8dfd] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#3b7ef6]"
+                >
+                  <Play className="h-3.5 w-3.5 fill-current" />
+                  {completedCount > 0 ? `Resume: ${nextActiveLesson.title}` : `Start #1: ${nextActiveLesson.title}`}
+                </Link>
+              )}
+              {userId ? (
+                <div className="rounded-xl border border-white/[0.08] bg-[#060b16] px-4 py-2 text-right">
+                  <p className="font-code text-[10px] uppercase tracking-widest text-slate-500">Path Progress</p>
+                  <p className="font-code text-sm font-bold text-[#00d4b8]">
+                    {completedCount} / {path.lessons.length} mastered
+                  </p>
+                </div>
+              ) : (
+                <Link
+                  href={`/login?callbackUrl=/learn/${encodeURIComponent(path.slug)}`}
+                  className="inline-flex items-center gap-2 rounded-full border border-[#00d4b8]/30 bg-[#00d4b8]/10 px-4 py-2 text-xs font-semibold text-[#00d4b8] transition-colors hover:bg-[#00d4b8]/20"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Sign in to save XP & unlock progression
+                </Link>
+              )}
+            </div>
           </div>
 
           <div className="space-y-4">
