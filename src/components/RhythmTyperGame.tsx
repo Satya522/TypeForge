@@ -4,12 +4,20 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Headphones, Play, RotateCcw, Trophy, Volume2, VolumeX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { buildUniqueQueue } from '@/lib/textPool';
+import { recordGameSession } from '@/lib/recordGameSession';
 
 const BEAT_WORDS = [
   'pulse', 'tempo', 'synth', 'laser', 'drift', 'neon', 'phase', 'chord',
   'groove', 'cadence', 'vortex', 'strobe', 'velocity', 'cascade', 'crystal',
   'matrix', 'quantum', 'kinetic', 'echo', 'signal', 'rhythm', 'harmonic',
-  'radiance', 'cyber', 'prism', 'hyper', 'ignite', 'sonic', 'orbit', 'flux'
+  'radiance', 'cyber', 'prism', 'hyper', 'ignite', 'sonic', 'orbit', 'flux',
+  'aurora', 'binary', 'cobalt', 'dynamo', 'eclipse', 'fusion', 'galaxy', 'horizon',
+  'impulse', 'jupiter', 'krypton', 'lumen', 'mirage', 'nova', 'octane', 'paradox',
+  'quasar', 'reactor', 'spectrum', 'thruster', 'ultraviolet', 'vector', 'whisper',
+  'xenon', 'zenith', 'amber', 'blizzard', 'cipher', 'delta', 'ether', 'falcon',
+  'glacier', 'helix', 'inferno', 'javelin', 'karma', 'lightning', 'monolith',
+  'nebula', 'obsidian', 'phantom', 'quicksilver', 'resonance', 'starlight', 'titan'
 ];
 
 const BPM_OPTIONS = [
@@ -176,9 +184,15 @@ export default function RhythmTyperGame() {
     [getAudio]
   );
 
+  const wordQueueRef = useRef<string[]>([]);
+  const savedRunRef = useRef(false);
+  const [misses, setMisses] = useState(0);
+
   const pickNextWord = useCallback((exclude?: string) => {
-    const pool = BEAT_WORDS.filter((w) => w !== exclude);
-    return pool[Math.floor(Math.random() * pool.length)] || 'pulse';
+    if (wordQueueRef.current.length === 0) {
+      wordQueueRef.current = buildUniqueQueue(BEAT_WORDS, BEAT_WORDS.length).filter((w) => w !== exclude);
+    }
+    return wordQueueRef.current.shift() || 'pulse';
   }, []);
 
   const startGame = () => {
@@ -186,6 +200,9 @@ export default function RhythmTyperGame() {
     beatStartRef.current = performance.now();
     lastBeatIndexRef.current = -1;
     stageFxRef.current.bursts = [];
+    wordQueueRef.current = buildUniqueQueue(BEAT_WORDS, BEAT_WORDS.length);
+    savedRunRef.current = false;
+    setMisses(0);
     setTimeLeft(60);
     setScore(0);
     setCombo(0);
@@ -415,6 +432,7 @@ export default function RhythmTyperGame() {
 
       if (e.key !== expected) {
         setCombo(0);
+        setMisses((m) => m + 1);
         triggerKeyTone('miss');
         setJudgement({ label: 'MISS', color: 'text-rose-400', id: Date.now() });
         return;
@@ -426,12 +444,12 @@ export default function RhythmTyperGame() {
 
       let tier: 'perfect' | 'great' | 'ok' = 'ok';
       let pts = 25;
-      if (distFromBeat <= 0.24) {
+      if (distFromBeat <= 0.14) {
         tier = 'perfect';
         pts = 60;
         setPerfectHits((p) => p + 1);
         setJudgement({ label: 'PERFECT', color: 'text-amber-300', id: Date.now() });
-      } else if (distFromBeat <= 0.38) {
+      } else if (distFromBeat <= 0.27) {
         tier = 'great';
         pts = 40;
         setJudgement({ label: 'GREAT', color: 'text-fuchsia-300', id: Date.now() });
@@ -459,13 +477,34 @@ export default function RhythmTyperGame() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [status, triggerKeyTone, pickNextWord]);
 
+  useEffect(() => {
+    return () => {
+      audioCtxRef.current?.close?.().catch(() => {});
+    };
+  }, []);
+
+  const accuracy = totalHits + misses > 0 ? Math.round((totalHits / (totalHits + misses)) * 100) : 100;
+  const wpm = Math.round(totalHits / 5);
+
+  useEffect(() => {
+    if (status !== 'gameover' || savedRunRef.current) return;
+    savedRunRef.current = true;
+    recordGameSession({
+      gameId: 'rhythm-typer',
+      wpm,
+      accuracy,
+      errors: misses,
+      durationMs: 60000,
+    });
+  }, [status, wpm, accuracy, misses]);
+
   const multiplier = Math.min(4, 1 + Math.floor(combo / 8));
   const perfectRate = totalHits > 0 ? Math.round((perfectHits / totalHits) * 100) : 100;
 
   return (
     <div className="relative flex h-full w-full select-none flex-col overflow-hidden bg-[#04030c] font-sans text-slate-100">
       {/* Top HUD */}
-      <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-[#060412]/90 px-4 py-3 pr-36 sm:px-6 lg:pr-32">
+      <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-[#060412]/90 px-4 py-3 pr-36 sm:pl-6 sm:pr-44 lg:pr-32">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-fuchsia-400/35 bg-fuchsia-500/15 text-fuchsia-300">
             <Headphones className="h-5 w-5" />
@@ -611,7 +650,11 @@ export default function RhythmTyperGame() {
                   <h2 className="text-3xl font-black uppercase text-white sm:text-4xl">
                     SET COMPLETE
                   </h2>
-                  <div className="my-6 grid grid-cols-3 gap-3 text-center font-code">
+                  <div className="my-6 grid grid-cols-2 sm:grid-cols-4 gap-3 text-center font-code">
+                    <div className="rounded-xl border border-white/10 bg-[#04030c] p-3">
+                      <p className="text-[10px] uppercase text-slate-500">WPM</p>
+                      <p className="mt-1 text-xl font-bold text-white">{wpm}</p>
+                    </div>
                     <div className="rounded-xl border border-white/10 bg-[#04030c] p-3">
                       <p className="text-[10px] uppercase text-slate-500">Score</p>
                       <p className="mt-1 text-xl font-bold text-fuchsia-300">{score}</p>

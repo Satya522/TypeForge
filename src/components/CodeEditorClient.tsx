@@ -33,10 +33,12 @@ export default function CodeEditorClient() {
   if (practising) {
     return (
       <div className="space-y-6">
-        <CustomPracticeClient text={code} />
-        <Button variant="secondary" onClick={() => setPractising(false)}>
-          Back to Editor
-        </Button>
+        <CustomPracticeClient
+          text={code}
+          mode={`code-editor-${language}`}
+          onBack={() => setPractising(false)}
+          backLabel="Back to Editor"
+        />
       </div>
     );
   }

@@ -18,8 +18,8 @@ type ThemeContextType = {
 
 const defaultSettings: ThemeSettings = {
   theme: 'dark',
-  accentColor: 'blue',
-  fontFamily: 'Google Sans Text',
+  accentColor: 'green',
+  fontFamily: 'Inter',
   fontSize: 16,
   notificationsEnabled: true,
 };

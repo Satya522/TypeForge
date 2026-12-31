@@ -157,7 +157,6 @@ const GAMES = [
 
 const KEYDOWN_ONLY_GAMES = new Set([
   'letter-rain',
-  'cyber-defend',
   'code-breaker',
   'terminal-hacker',
   'predator-boss',
@@ -225,6 +224,12 @@ export default function GamesHubClient() {
               if (!val) return;
               const char = val[val.length - 1];
               window.dispatchEvent(new KeyboardEvent('keydown', { key: char, bubbles: true }));
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Backspace' || e.key === 'Enter') {
+                e.preventDefault();
+                window.dispatchEvent(new KeyboardEvent('keydown', { key: e.key, bubbles: true }));
+              }
             }}
             className="pointer-events-none fixed left-0 top-0 -z-50 h-px w-px opacity-0"
             autoCapitalize="off"

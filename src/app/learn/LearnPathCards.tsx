@@ -79,7 +79,13 @@ import EvolutionRealmOverlay from './EvolutionRealmOverlay';
 /* ══════════════════════════════════════════════
  *  Main Export
  * ══════════════════════════════════════════════ */
-export default function LearnPathCards({ paths }: { paths: LessonPathData[] }) {
+export default function LearnPathCards({
+  paths,
+  activeFilter = null,
+}: {
+  paths: LessonPathData[];
+  activeFilter?: 'home-row' | 'beginner' | 'advanced' | null;
+}) {
   const beginner = paths.find(p => getPathKey(p.title) === 'beginner');
   const medium = paths.find(p => getPathKey(p.title) === 'medium');
   const advanced = paths.find(p => getPathKey(p.title) === 'advanced');
@@ -101,13 +107,18 @@ export default function LearnPathCards({ paths }: { paths: LessonPathData[] }) {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
+  const showBeginner = !activeFilter || activeFilter === 'beginner' || activeFilter === 'home-row';
+  const showMedium = !activeFilter;
+  const showAdvanced = !activeFilter || activeFilter === 'advanced';
+  const showEvolution = !activeFilter;
+
   return (
     <>
       <div className="mx-auto max-w-4xl grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
-        {beginner && <PathCard path={beginner} icon={<Terminal className="w-4 h-4 text-zinc-300" />} delay={0} />}
-        {medium && <PathCard path={medium} icon={<Layers className="w-4 h-4 text-zinc-300" />} delay={0.1} />}
-        {advanced && <PathCard path={advanced} icon={<Trophy className="w-4 h-4 text-zinc-300" />} delay={0.2} />}
-        <EvolutionCard delay={0.3} onClick={() => setIsEvolutionRealmOpen(true)} />
+        {showBeginner && beginner && <PathCard path={beginner} icon={<Terminal className="w-4 h-4 text-zinc-300" />} delay={0} />}
+        {showMedium && medium && <PathCard path={medium} icon={<Layers className="w-4 h-4 text-zinc-300" />} delay={0.1} />}
+        {showAdvanced && advanced && <PathCard path={advanced} icon={<Trophy className="w-4 h-4 text-zinc-300" />} delay={0.2} />}
+        {showEvolution && <EvolutionCard delay={0.3} onClick={() => setIsEvolutionRealmOpen(true)} />}
       </div>
 
       <EvolutionRealmOverlay 

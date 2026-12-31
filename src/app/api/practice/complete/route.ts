@@ -4,6 +4,7 @@ import prisma from '@/lib/prisma';
 import { z } from 'zod';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { getClientIp, sanitizePlainText } from '@/lib/request-security';
+import { evaluateAndGrantBaseAchievements } from '@/lib/achievements';
 
 const bodySchema = z.object({
   mode: z.string().min(1).max(40),
@@ -35,6 +36,12 @@ export async function POST(req: NextRequest) {
 
     const { mode, wpm, rawWpm, accuracy, errors, duration, telemetry } = parsed.data;
     const userId = session.user.id;
+
+    const existingBest = await prisma.practiceSession.aggregate({
+      where: { userId },
+      _max: { wpm: true, accuracy: true },
+    });
+
     await prisma.practiceSession.create({
       data: {
         userId,
@@ -75,7 +82,21 @@ export async function POST(req: NextRequest) {
         averageAccuracy: accuracy,
       },
     });
-    return NextResponse.json({ message: 'Saved' });
+
+    const unlockedAchievements = await evaluateAndGrantBaseAchievements(userId, {
+      wpm,
+      accuracy,
+    });
+
+    const prevBestWpm = existingBest._max.wpm ?? 0;
+    const prevBestAcc = existingBest._max.accuracy ?? 0;
+
+    return NextResponse.json({
+      message: 'Saved',
+      unlockedAchievements,
+      pb: { wpm: Math.max(prevBestWpm, wpm), accuracy: Math.max(prevBestAcc, accuracy) },
+      newPb: { wpm: wpm > prevBestWpm, accuracy: accuracy > prevBestAcc },
+    });
   } catch (error) {
     console.error('[Practice] Save failed:', error);
     return NextResponse.json({ error: 'Failed to save practice stats' }, { status: 500 });

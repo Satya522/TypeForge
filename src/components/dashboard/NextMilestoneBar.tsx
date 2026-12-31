@@ -102,7 +102,7 @@ export function NextMilestoneBar({
               <div className="absolute right-0 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full bg-[#a78bfa] shadow-[0_0_8px_#a78bfa]" />
             </motion.div>
           </div>
-          <p className="mt-1.5 text-xs text-[#2d4035]">{Math.max(0, targetPoints - currentPoints).toLocaleString()} pts to {nextRank}</p>
+          <p className="mt-1.5 text-xs text-[#8cb39c]">{Math.max(0, targetPoints - currentPoints).toLocaleString()} pts to {nextRank}</p>
         </div>
 
         <div>
@@ -123,7 +123,7 @@ export function NextMilestoneBar({
               <div className="absolute right-0 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rounded-full bg-[#00ff88] shadow-[0_0_8px_#00ff88]" />
             </motion.div>
           </div>
-          <p className="mt-1.5 text-xs text-[#2d4035]">+{Math.max(0, targetWpm - currentWpm)} WPM to unlock {nextRank}</p>
+          <p className="mt-1.5 text-xs text-[#8cb39c]">+{Math.max(0, targetWpm - currentWpm)} WPM to unlock {nextRank}</p>
         </div>
       </div>
     </article>

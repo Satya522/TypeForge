@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
 
 interface TypingAreaProps {
@@ -9,11 +9,28 @@ interface TypingAreaProps {
   fontClass?: string;
 }
 
-// Memoized component to render the typing text with high-fidelity premium aesthetics.
+// Memoized component to render typing text with auto-scroll and visible newline guides.
 const TypingArea = memo(({ text, typed, currentIndex, finished, fontClass = 'font-code' }: TypingAreaProps) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const caretRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const caret = caretRef.current;
+    const container = containerRef.current;
+    if (!caret || !container) return;
+
+    const caretTop = caret.offsetTop;
+    const containerHeight = container.clientHeight;
+    const targetScrollTop = Math.max(0, caretTop - containerHeight * 0.42);
+    if (Math.abs(container.scrollTop - targetScrollTop) > 16) {
+      container.scrollTo({ top: targetScrollTop, behavior: 'smooth' });
+    }
+  }, [currentIndex]);
+
   return (
-    <div 
-      className="relative text-2xl sm:text-3xl lg:text-[34px] leading-[1.7] tracking-wide select-none whitespace-pre-wrap break-words break-all sm:break-normal"
+    <div
+      ref={containerRef}
+      className="relative max-h-[38dvh] w-full overflow-y-auto pr-2 text-xl leading-[1.7] tracking-wide select-none whitespace-pre-wrap break-words [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden sm:text-2xl lg:text-[30px]"
       style={{ fontFamily: `var(--font-${fontClass}), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace` }}
     >
       {text.split('').map((char, idx) => {
@@ -21,28 +38,35 @@ const TypingArea = memo(({ text, typed, currentIndex, finished, fontClass = 'fon
         const isTyped = idx < typed.length;
         const isCorrect = isTyped && typed[idx] === char;
         const isWrong = isTyped && typed[idx] !== char;
-        const isUpcoming = !isTyped;
-        
+
         if (isCorrect) {
-          // Premium bright silver for correct strokes
-          className = 'text-slate-200 drop-shadow-[0_0_8px_rgba(255,255,255,0.15)]';
+          className = 'text-slate-100 drop-shadow-[0_0_8px_rgba(255,255,255,0.14)]';
         } else if (isWrong) {
-          // Intense neon rose for errors
           className = 'text-rose-400 bg-rose-500/20 border-b-2 border-rose-500 rounded-[2px] px-[1px] -mx-[1px]';
-        } else if (isUpcoming) {
-          // Sleek dim slate for upcoming characters
-          className = 'text-slate-600';
+        } else {
+          className = 'text-slate-400/75';
         }
 
-        // Active character gets a slight glow if we want, but let's keep it dim until typed.
         const isCaret = idx === currentIndex && !finished;
-        
+        const isNewline = char === '\n';
+
         return (
-          <span key={idx} className={cn("relative transition-colors duration-100", className)}>
+          <span
+            key={idx}
+            ref={isCaret ? caretRef : undefined}
+            className={cn('relative transition-colors duration-100', className)}
+          >
             {isCaret && (
-              <span className="absolute -left-[2px] top-[10%] h-[80%] w-[3px] rounded-full bg-[#39FF14] shadow-[0_0_12px_#39FF14] z-10 animate-[pulse_1s_ease-in-out_infinite]" />
+              <span className="absolute -left-[2px] top-[12%] z-10 h-[76%] w-[3px] rounded-full bg-[#39FF14] shadow-[0_0_12px_#39FF14] animate-[pulse_1s_ease-in-out_infinite]" />
             )}
-            {char}
+            {isNewline ? (
+              <>
+                <span className="mx-0.5 text-[0.72em] opacity-45">↵</span>
+                {'\n'}
+              </>
+            ) : (
+              char
+            )}
           </span>
         );
       })}

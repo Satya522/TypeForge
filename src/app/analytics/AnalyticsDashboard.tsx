@@ -120,16 +120,10 @@ export default function AnalyticsDashboard({
   data, exportHref, heatmapData, sessionExtremes, sessions, streak, telemetryMode = "preview"
 }: Props) {
   const router = useRouter();
-  const [isLoading, setIsLoading] = useState(false);
   const [activeTab, setActiveTab] = useState("overview");
   const [globalRange, setGlobalRange] = useState<GlobalRange>("30d");
   const [sessionScope, setSessionScope] = useState<SessionScope>("all");
   const buildExportUrl = (format: string) => `${exportHref}${exportHref.includes("?") ? "&" : "?"}format=${format}`;
-
-  useEffect(() => {
-    const timer = setTimeout(() => setIsLoading(false), 800);
-    return () => clearTimeout(timer);
-  }, []);
 
   useEffect(() => {
     let lastRefresh = 0;
@@ -232,27 +226,6 @@ export default function AnalyticsDashboard({
       activeMilestoneId: "streak-7",
     };
   }, [growthSeries, globalRange]);
-
-  if (isLoading) {
-    return (
-      <div className="flex h-screen w-full items-center justify-center bg-[#0A0A0A]">
-        <div className="flex flex-col items-center gap-4">
-          <motion.div
-            animate={{ rotate: 360, scale: [1, 1.1, 1] }}
-            transition={{ duration: 1.5, repeat: Infinity, ease: "linear" }}
-            className="h-12 w-12 rounded-xl border-2 border-violet-400 border-t-transparent"
-          />
-          <motion.p
-            animate={{ opacity: [0.5, 1, 0.5] }}
-            transition={{ duration: 2, repeat: Infinity }}
-            className="text-sm font-medium text-zinc-600"
-          >
-            Loading analytics...
-          </motion.p>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="relative min-h-screen bg-[#0A0A0A] text-white antialiased selection:bg-violet-400/30">
@@ -407,7 +380,13 @@ export default function AnalyticsDashboard({
                   </motion.section>
 
                   <motion.section variants={cardVariants} className="mt-5">
-                    <TrainingCommandSection data={trainingData} />
+                    <TrainingCommandSection
+                      data={trainingData}
+                      onGetPracticePlan={() => router.push("/practice/weak-keys")}
+                      onStartRoutine={() => router.push("/practice/time-15")}
+                      onRepeatPeak={() => router.push("/practice/words")}
+                      onTwoBlockPlan={() => router.push("/practice/time-60")}
+                    />
                   </motion.section>
 
                   {}

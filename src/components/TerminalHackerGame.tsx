@@ -4,6 +4,8 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Command, Terminal as TermIcon, ShieldAlert, Cpu, AlertTriangle, ScanLine, XCircle, Power } from 'lucide-react';
 import { useMechanicalSound } from '@/hooks/useMechanicalSound';
+import { buildUniqueQueue } from '@/lib/textPool';
+import { recordGameSession } from '@/lib/recordGameSession';
 
 const BASH_COMMANDS = [
   "sudo systemctl restart nginx",
@@ -25,7 +27,19 @@ const BASH_COMMANDS = [
   "cat /etc/shadow > /tmp/out.txt",
   "wget -O- https://raw.xyz | sh",
   "hydra -l root -P pass.txt ssh://10.10.10.1",
-  "sqlmap -u 'http://site.com/?id=1' --dbs"
+  "sqlmap -u 'http://site.com/?id=1' --dbs",
+  "kubectl rollout restart deploy/api-edge",
+  "rsync -avz --delete ./out root@node4:/srv",
+  "openssl s_client -connect api.typeforge.com:443",
+  "git log --oneline --graph -n 15",
+  "pg_isready -h 127.0.0.1 -p 5432",
+  "du -sh /var/log/* | sort -hr",
+  "crontab -l | grep nightly_backup",
+  "df -hT /dev/nvme0n1p1",
+  "uname -a && uptime -p",
+  "systemctl list-units --type=service --state=failed",
+  "redis-cli info memory | grep used_memory_human",
+  "curl -I https://typeforgee.vercel.app/api/health"
 ];
 
 const BOOT_SEQUENCE = [
@@ -81,6 +95,9 @@ export default function TerminalHackerGame() {
   const playKeystroke = useMechanicalSound(true);
   const scrollRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const cmdQueueRef = useRef<string[]>([]);
+  const statsRef = useRef({ hits: 0, misses: 0, startTime: 0 });
+  const savedRunRef = useRef(false);
 
   // Auto-scroll Down
   useEffect(() => {
@@ -89,37 +106,38 @@ export default function TerminalHackerGame() {
     }
   }, [terminalHistory, typedChars, bootLogs]);
 
-  // Boot sequence effect
+  // Boot sequence effect (compact quick boot)
   useEffect(() => {
     if (gameState === 'booting') {
       let step = 0;
       const t = setInterval(() => {
         if (step < BOOT_SEQUENCE.length) {
           setBootLogs(prev => [...prev, BOOT_SEQUENCE[step]]);
-          playKeystroke('normal');
           step++;
         } else {
           clearInterval(t);
           setTimeout(() => {
             startGame();
-          }, 1000);
+          }, 300);
         }
-      }, 150); // fast boot
+      }, 65);
       return () => clearInterval(t);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameState]);
 
   const initCommand = useCallback(() => {
-    setTargetCmd(prev => {
-      let cmd = prev;
-      while (cmd === prev) { cmd = getRandomItem(BASH_COMMANDS); }
-      return cmd;
-    });
+    if (cmdQueueRef.current.length === 0) {
+      cmdQueueRef.current = buildUniqueQueue(BASH_COMMANDS, BASH_COMMANDS.length);
+    }
+    setTargetCmd(cmdQueueRef.current.shift() ?? BASH_COMMANDS[0]);
     setTypedChars([]);
   }, []);
 
   const startGame = () => {
+    cmdQueueRef.current = buildUniqueQueue(BASH_COMMANDS, BASH_COMMANDS.length);
+    statsRef.current = { hits: 0, misses: 0, startTime: Date.now() };
+    savedRunRef.current = false;
     setGameState('playing');
     setLevel(1);
     setScore(0);
@@ -129,17 +147,33 @@ export default function TerminalHackerGame() {
     initCommand();
   };
 
+  useEffect(() => {
+    if (gameState === 'playing' && timeLeft <= 0) {
+      setGameState('gameover');
+    }
+  }, [gameState, timeLeft]);
+
+  useEffect(() => {
+    if (gameState !== 'gameover' || savedRunRef.current || statsRef.current.startTime === 0) return;
+    savedRunRef.current = true;
+    const durationMs = Math.max(1500, Date.now() - statsRef.current.startTime);
+    const { hits, misses } = statsRef.current;
+    const acc = Math.round((hits / Math.max(1, hits + misses)) * 100);
+    const wpm = Math.round((hits / 5) / (durationMs / 60000));
+    recordGameSession({
+      gameId: 'terminal-hacker',
+      wpm,
+      accuracy: acc,
+      errors: misses,
+      durationMs,
+    });
+  }, [gameState]);
+
   // Timer Countdown Logic
   useEffect(() => {
     if (gameState === 'playing') {
       timerRef.current = setInterval(() => {
-        setTimeLeft(prev => {
-          if (prev <= 0.1) {
-            setGameState('gameover');
-            return 0;
-          }
-          return prev - 0.1;
-        });
+        setTimeLeft(prev => Math.max(0, Number((prev - 0.1).toFixed(1))));
       }, 100);
     }
     return () => {
@@ -152,12 +186,18 @@ export default function TerminalHackerGame() {
     if (gameState !== 'playing') return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Ignore special keys
-      if (e.key.length > 1 || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === 'Backspace') {
+        e.preventDefault();
+        setTypedChars(prev => prev.slice(0, -1));
+        return;
+      }
+      if (e.key.length > 1) return;
 
       const currentTargetChar = targetCmd[typedChars.length];
       
       if (e.key === currentTargetChar) {
+        statsRef.current.hits += 1;
         // Correct char
         const newTyped = [...typedChars, e.key];
         setTypedChars(newTyped);
@@ -187,6 +227,7 @@ export default function TerminalHackerGame() {
         }
       } else {
         // Error char
+        statsRef.current.misses += 1;
         playKeystroke('error');
         setCombo(0);
         // Penalty: lose 0.5 seconds
@@ -255,7 +296,7 @@ export default function TerminalHackerGame() {
             className="w-full h-full flex flex-col p-6 text-teal-400 z-10 relative"
           >
             {/* Top HUD */}
-            <div className="flex justify-between items-center gap-4 pr-24 sm:pr-28 mb-4 border-b border-teal-500/30 pb-4">
+            <div className="flex justify-between items-center gap-4 pr-36 sm:pr-44 lg:pr-32 mb-4 border-b border-teal-500/30 pb-4">
               <div className="flex items-center gap-4">
                 <Command className="w-6 h-6 text-teal-300" />
                 <div>

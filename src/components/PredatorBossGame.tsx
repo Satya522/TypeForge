@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Brain, Flame, Play, RotateCcw, Shield, Sparkles, Skull, Trophy, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useMechanicalSound } from '@/hooks/useMechanicalSound';
+import { recordGameSession } from '@/lib/recordGameSession';
 
 interface BossConfig {
   id: number;
@@ -31,7 +32,8 @@ const BOSS_PHASES: BossConfig[] = [
     words: [
       'predator', 'absorb', 'magicule', 'slime', 'tempest', 'gluttony',
       'clean', 'focus', 'shield', 'strike', 'burst', 'rhythm', 'velocity',
-      'devour', 'resolve', 'spark', 'vector', 'pulse'
+      'devour', 'resolve', 'spark', 'vector', 'pulse', 'aura', 'blade',
+      'forge', 'sprint', 'orbit', 'crystal', 'cadence', 'precision', 'guard'
     ],
   },
   {
@@ -46,7 +48,8 @@ const BOSS_PHASES: BossConfig[] = [
     words: [
       'megiddo', 'raphael', 'vortex', 'barrier', 'gravity', 'quantize',
       'override', 'pipeline', 'compile', 'protocol', 'parallel', 'ascend',
-      'blackflame', 'tempest_core', 'sync_node', 'zero_drift'
+      'blackflame', 'tempest_core', 'sync_node', 'zero_drift', 'telemetry',
+      'starlight', 'storm_wall', 'crimson', 'horizon', 'cipher', 'cascade'
     ],
   },
   {
@@ -61,7 +64,8 @@ const BOSS_PHASES: BossConfig[] = [
     words: [
       'azathoth()', 'uriel_guard', 'beelzebuth', 'covenant', 'true_dragon',
       'const_sage', 'void_consume', 'thought_accel', 'infinite_prison',
-      'quantum_leap', 'soul_corridor', 'absolute_end', 'precision_99'
+      'quantum_leap', 'soul_corridor', 'absolute_end', 'precision_99',
+      'harvest_rite', 'dragon_core', 'void_strike', 'raphael_sync', 'astral_arc'
     ],
   },
 ];
@@ -129,6 +133,7 @@ export default function PredatorBossGame() {
   const arenaRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const threatIdRef = useRef(1);
+  const statsRef = useRef({ hits: 0, misses: 0, startTime: 0, saved: false });
 
   const fxRef = useRef({
     width: 900,
@@ -509,6 +514,7 @@ export default function PredatorBossGame() {
     fxRef.current.beams = [];
     fxRef.current.floaters = [];
     if (resetPlayer) {
+      statsRef.current = { hits: 0, misses: 0, startTime: Date.now(), saved: false };
       setPlayerHp(100);
       setStomachGauge(35);
       setScore(0);
@@ -553,14 +559,7 @@ export default function PredatorBossGame() {
     setGreatSageTip(`Black Flame detonated: ${cleared} threats consumed for ${burstDamage} DMG!`);
     playSound('space');
 
-    setBossHp((hp) => {
-      const next = Math.max(0, hp - burstDamage);
-      if (next === 0) {
-        if (stateRef.current.phaseIndex < BOSS_PHASES.length - 1) setStatus('phase_clear');
-        else setStatus('victory');
-      }
-      return next;
-    });
+    setBossHp((hp) => Math.max(0, hp - burstDamage));
   }, [playSound, spawnBurst]);
 
   const activateThoughtAccel = useCallback(() => {
@@ -598,7 +597,11 @@ export default function PredatorBossGame() {
         const chosen = (candidates.length ? candidates : pool)[
           Math.floor(Math.random() * (candidates.length ? candidates : pool).length)
         ];
-        const xPct = 15 + Math.random() * 70;
+        let xPct = 16 + Math.random() * 68;
+        for (let attempt = 0; attempt < 12; attempt++) {
+          if (!prev.some((t) => t.y < 42 && Math.abs(t.x - xPct) < 18)) break;
+          xPct = 16 + Math.random() * 68;
+        }
         const nextThreat: ThreatWord = {
           id: threatIdRef.current++,
           text: chosen,
@@ -674,6 +677,33 @@ export default function PredatorBossGame() {
     };
   }, [status, boss.spawnMs, playSound, spawnBurst]);
 
+  // Handle phase clear & victory when bossHp hits 0 cleanly outside state updaters
+  useEffect(() => {
+    if (status === 'playing' && bossHp <= 0) {
+      if (phaseIndex < BOSS_PHASES.length - 1) setStatus('phase_clear');
+      else setStatus('victory');
+    }
+  }, [status, bossHp, phaseIndex]);
+
+  // Persist Predator Boss run on victory or gameover
+  useEffect(() => {
+    if ((status !== 'victory' && status !== 'gameover') || statsRef.current.saved || statsRef.current.startTime === 0) {
+      return;
+    }
+    statsRef.current.saved = true;
+    const durationMs = Math.max(1500, Date.now() - statsRef.current.startTime);
+    const { hits, misses } = statsRef.current;
+    const acc = Math.round((hits / Math.max(1, hits + misses)) * 100);
+    const wpm = Math.round((hits / 5) / (durationMs / 60000));
+    recordGameSession({
+      gameId: 'predator-boss',
+      wpm,
+      accuracy: acc,
+      errors: misses,
+      durationMs,
+    });
+  }, [status]);
+
   useEffect(() => {
     if (status !== 'phase_clear') return;
     const nextIdx = phaseIndex + 1;
@@ -714,37 +744,31 @@ export default function PredatorBossGame() {
           .filter((t) => t.text.startsWith(char))
           .sort((a, b) => b.y - a.y);
         if (matches.length === 0) {
+          statsRef.current.misses += 1;
           playSound('error');
           setCombo(0);
           return;
         }
         target = matches[0];
+        statsRef.current.hits += 1;
         setActiveTargetId(target.id);
         setTypedPrefix(char);
         playSound('normal');
       } else {
         const expected = target.text[stateRef.current.typedPrefix.length];
         if (char !== expected) {
+          statsRef.current.misses += 1;
           playSound('error');
           setCombo(0);
           return;
         }
         const nextTyped = stateRef.current.typedPrefix + char;
         setTypedPrefix(nextTyped);
+        statsRef.current.hits += 1;
         playSound('normal');
 
         const tx = (target.x / 100) * fx.width;
         const ty = (target.y / 100) * fx.height;
-        fx.beams.push({
-          x1: fx.width / 2,
-          y1: fx.height - 52,
-          x2: tx,
-          y2: ty,
-          color: '#38bdf8',
-          life: 8,
-          maxLife: 8,
-          width: 4,
-        });
 
         if (nextTyped.length === target.text.length) {
           const devouredId = target.id;
@@ -788,14 +812,7 @@ export default function PredatorBossGame() {
           setStomachGauge((g) => Math.min(100, g + (isSpecial ? 24 : 12)));
           playSound('space');
 
-          setBossHp((hp) => {
-            const nextHp = Math.max(0, hp - dmg);
-            if (nextHp === 0) {
-              if (stateRef.current.phaseIndex < BOSS_PHASES.length - 1) setStatus('phase_clear');
-              else setStatus('victory');
-            }
-            return nextHp;
-          });
+          setBossHp((hp) => Math.max(0, hp - dmg));
           return;
         }
       }
@@ -833,7 +850,7 @@ export default function PredatorBossGame() {
       )}
 
       {/* Top HUD */}
-      <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-[#040711]/90 px-4 py-3 pr-36 sm:px-6 lg:pr-32">
+      <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-[#040711]/90 px-4 py-3 pr-36 sm:pl-6 sm:pr-44 lg:pr-32">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-cyan-400/35 bg-cyan-500/15 text-cyan-300 shadow-[0_0_20px_rgba(34,211,238,0.2)]">
             <Brain className="h-5 w-5" />

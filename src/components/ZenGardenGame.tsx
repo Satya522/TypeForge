@@ -4,6 +4,8 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Leaf, Wind, CircleDashed } from 'lucide-react';
 import { useMechanicalSound } from '@/hooks/useMechanicalSound';
+import { buildUniqueQueue } from '@/lib/textPool';
+import { recordGameSession } from '@/lib/recordGameSession';
 
 const ZEN_QUOTES = [
   "Empty your mind, be formless, shapeless, like water.",
@@ -14,7 +16,22 @@ const ZEN_QUOTES = [
   "Walk as if you are kissing the Earth with your feet.",
   "Flow with whatever may happen, and let your mind be free.",
   "A journey of a thousand miles begins with a single step.",
-  "Write your code like poetry. Let it flow, pure and unobstructed."
+  "Write your code like poetry. Let it flow, pure and unobstructed.",
+  "Quiet the rush in your hands and speed arrives without force.",
+  "Discipline is a gentle rhythm repeated until effortless.",
+  "Clean breath, steady posture, unhurried precision on every key.",
+  "Do not chase velocity; chase zero wasted motion between keys.",
+  "A calm mind catches errors before the finger ever leaves home row.",
+  "Patience transforms complex syntax into familiar muscle memory.",
+  "Focus completely on the current letter; the paragraph finishes itself.",
+  "Smooth movement is fast movement when the wrists remain relaxed.",
+  "Leave tension outside the session and keep only measured cadence.",
+  "Awareness turns awkward transitions into balanced two-hand flow.",
+  "Small deliberate moments compound into remarkable craft over time.",
+  "Let each sentence unfold like clear water moving over river stone.",
+  "Presence turns routine practice into quiet engineering clarity.",
+  "Listen to the steady click of rhythm rather than racing a clock.",
+  "Return to center after every slip without frustration or haste."
 ];
 
 function ZenParticles() {
@@ -61,6 +78,8 @@ function ZenParticles() {
 }
 
 export default function ZenGardenGame() {
+  const queueRef = useRef<string[]>([]);
+  const sessionStartRef = useRef<number | null>(null);
   const [targetPhrase, setTargetPhrase] = useState<string>(ZEN_QUOTES[0]);
   const [typedChars, setTypedChars] = useState<string[]>([]);
   const [phrasesCompleted, setPhrasesCompleted] = useState(0);
@@ -72,19 +91,20 @@ export default function ZenGardenGame() {
   const playKeystroke = useMechanicalSound(true);
 
   useEffect(() => {
-    const quote = ZEN_QUOTES[Math.floor(Math.random() * ZEN_QUOTES.length)];
-    setTargetPhrase(quote);
+    const queue = buildUniqueQueue(ZEN_QUOTES, ZEN_QUOTES.length);
+    queueRef.current = queue.slice(1);
+    setTargetPhrase(queue[0]);
     setTypedChars([]);
   }, []);
 
   const loadNextPhrase = useCallback(() => {
     setIsTransitioning(true);
     setTimeout(() => {
-      let quote = targetPhrase;
-      while (quote === targetPhrase) {
-        quote = ZEN_QUOTES[Math.floor(Math.random() * ZEN_QUOTES.length)];
+      if (queueRef.current.length === 0) {
+        queueRef.current = buildUniqueQueue(ZEN_QUOTES, ZEN_QUOTES.length).filter((q) => q !== targetPhrase);
       }
-      setTargetPhrase(quote);
+      const next = queueRef.current.shift() ?? ZEN_QUOTES[0];
+      setTargetPhrase(next);
       setTypedChars([]);
       setIsTransitioning(false);
     }, 900);
@@ -93,24 +113,36 @@ export default function ZenGardenGame() {
   const processChar = useCallback(
     (char: string) => {
       if (isTransitioning || !targetPhrase) return;
+      if (!sessionStartRef.current) sessionStartRef.current = Date.now();
       const currentTargetChar = targetPhrase[typedChars.length];
       setTotalKeystrokes((prev) => prev + 1);
 
       if (char === currentTargetChar) {
+        const nextLen = typedChars.length + 1;
         setTypedChars((prev) => [...prev, char]);
         setCorrectKeystrokes((prev) => prev + 1);
         playKeystroke('normal');
 
-        if (typedChars.length + 1 === targetPhrase.length) {
+        if (nextLen === targetPhrase.length) {
           playKeystroke('space');
           setPhrasesCompleted((prev) => prev + 1);
+          const durationMs = Math.max(1500, Date.now() - (sessionStartRef.current ?? Date.now()));
+          const liveWpm = Math.round(((correctKeystrokes + 1) / 5) / (durationMs / 60000));
+          const liveAcc = Math.round(((correctKeystrokes + 1) / Math.max(1, totalKeystrokes + 1)) * 100);
+          recordGameSession({
+            gameId: 'zen-garden',
+            wpm: liveWpm,
+            accuracy: liveAcc,
+            errors: Math.max(0, totalKeystrokes - correctKeystrokes),
+            durationMs,
+          });
           loadNextPhrase();
         }
       } else {
         playKeystroke('error');
       }
     },
-    [isTransitioning, targetPhrase, typedChars.length, playKeystroke, loadNextPhrase]
+    [isTransitioning, targetPhrase, typedChars.length, playKeystroke, loadNextPhrase, correctKeystrokes, totalKeystrokes]
   );
 
   useEffect(() => {
@@ -159,7 +191,7 @@ export default function ZenGardenGame() {
       <ZenParticles />
 
       {/* Top HUD */}
-      <div className="absolute left-0 top-14 z-20 flex w-full flex-wrap items-center justify-between gap-3 px-4 text-xs font-bold uppercase tracking-widest text-emerald-300 sm:top-4 sm:px-8 sm:pr-32 sm:text-sm">
+      <div className="absolute left-0 top-14 z-20 flex w-full flex-wrap items-center justify-between gap-3 px-4 text-xs font-bold uppercase tracking-widest text-emerald-300 sm:top-4 sm:pl-8 sm:pr-44 lg:pr-32 sm:text-sm">
         <div className="flex items-center gap-2.5 rounded-full border border-emerald-900/40 bg-emerald-950/30 px-4 py-2 backdrop-blur-md">
           <Wind className="h-4 w-4 text-emerald-400" />
           <span>Harmony: {accuracy}%</span>

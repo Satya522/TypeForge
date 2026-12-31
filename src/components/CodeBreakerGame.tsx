@@ -4,6 +4,8 @@ import React, { useState, useEffect, useRef, useCallback, memo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Terminal, ShieldAlert, Cpu, Unlock, Target, Skull, Zap, Hash } from 'lucide-react';
 import { useMechanicalSound } from '@/hooks/useMechanicalSound';
+import { buildUniqueQueue } from '@/lib/textPool';
+import { recordGameSession } from '@/lib/recordGameSession';
 
 const HACK_PHRASES = [
   "sudo chmod -R 777 /sys/core/",
@@ -33,7 +35,24 @@ const HACK_PHRASES = [
   "chmod +x reverse_shell.sh",
   "curl -X POST -d 'auth=0' /api/login",
   "import sys, os, socket",
-  "let admin = Boolean(1);"
+  "let admin = Boolean(1);",
+  "openssl rand -hex 32",
+  "kubectl get pods --all-namespaces",
+  "rsync -avz ./dist deploy@edge:/app",
+  "sqlite3 core.db '.schema users'",
+  "pg_dump --no-owner prod_cluster",
+  "redis-cli --scan --pattern 'sess:*'",
+  "systemctl status typeforge.service",
+  "journalctl -u nginx --since '1 hour ago'",
+  "lsof -iTCP -sTCP:LISTEN -P",
+  "awk -F: '{print $1,$7}' /etc/passwd",
+  "sed -i 's/debug=true/debug=false/g' .env",
+  "curl -s https://api.github.com/zen",
+  "git rebase --onto main feature/auth",
+  "cargo build --release --locked",
+  "uvicorn main:app --workers 4",
+  "prisma migrate deploy --schema=db.prisma",
+  "tmux attach-session -t ops_bridge"
 ];
 
 const HEX_CHARS = "0123456789ABCDEF";
@@ -82,21 +101,27 @@ export default function CodeBreakerGame() {
   const [glitchFactor, setGlitchFactor] = useState(0);
 
   const traceIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const phraseQueueRef = useRef<string[]>([]);
+  const startTimeRef = useRef<number>(0);
+  const statsRef = useRef({ hits: 0, misses: 0 });
+  const savedRunRef = useRef(false);
   
   const playKeystroke = useMechanicalSound(true);
 
   const initLevel = useCallback(() => {
-    setTargetPhrase(prev => {
-      let phrase = prev;
-      while (phrase === prev) {
-        phrase = HACK_PHRASES[Math.floor(Math.random() * HACK_PHRASES.length)];
-      }
-      return phrase;
-    });
+    if (phraseQueueRef.current.length === 0) {
+      phraseQueueRef.current = buildUniqueQueue(HACK_PHRASES, HACK_PHRASES.length);
+    }
+    const nextPhrase = phraseQueueRef.current.shift() ?? HACK_PHRASES[0];
+    setTargetPhrase(nextPhrase);
     setTypedChars([]);
   }, []);
 
   const startGame = () => {
+    phraseQueueRef.current = buildUniqueQueue(HACK_PHRASES, HACK_PHRASES.length);
+    startTimeRef.current = Date.now();
+    statsRef.current = { hits: 0, misses: 0 };
+    savedRunRef.current = false;
     setGameState('playing');
     setLevel(1);
     setScore(0);
@@ -145,54 +170,67 @@ export default function CodeBreakerGame() {
       const currentTargetChar = targetPhrase[typedChars.length];
       
       if (e.key === currentTargetChar) {
-        // Correct Char
+        statsRef.current.hits += 1;
+        const nextStreak = streak + 1;
         setTypedChars(prev => [...prev, e.key]);
-        setStreak(prev => prev + 1);
+        setStreak(nextStreak);
         setScore(prev => prev + (10 * multiplier));
         playKeystroke('normal');
-        
-        // Update multiplier
-        if (streak > 0 && streak % 10 === 0) {
+
+        if (nextStreak > 0 && nextStreak % 10 === 0) {
           setMultiplier(prev => Math.min(prev + 1, 5));
         }
 
-        // Check if phrase is complete
         if (typedChars.length + 1 === targetPhrase.length) {
-          // Word complete!
-          setHackProgress(prev => {
-            const added = 20 + Math.max(0, 10 - level); 
-            if (prev + added >= 100) {
-              // Level breached
-              playKeystroke('space'); // Deeper thock for success
+          const added = 20 + Math.max(0, 10 - level);
+          const nextHack = hackProgress + added;
+          if (nextHack >= 100) {
+            playKeystroke('space');
+            setTraceProgress(0);
+            setGlitchFactor(0);
+            if (level >= 10) {
+              setHackProgress(100);
+              setGameState('victory');
+            } else {
               setLevel(l => l + 1);
-              setTraceProgress(0);
-              setGlitchFactor(0);
-              if (level === 10) { // Win at level 10
-                setGameState('victory');
-                return 100;
-              }
+              setHackProgress(0);
               initLevel();
-              return 0; 
             }
+          } else {
+            setHackProgress(nextHack);
+            setTraceProgress(prev => Math.max(0, prev - 15));
             initLevel();
-            return prev + added;
-          });
-          // Push trace back slightly as a reward
-          setTraceProgress(prev => Math.max(0, prev - 15));
+          }
         }
       } else {
-        // Incorrect Char
+        statsRef.current.misses += 1;
         playKeystroke('error');
         setStreak(0);
         setMultiplier(1);
         setTraceProgress(prev => Math.min(100, prev + 5)); 
-        setGlitchFactor(5); // Instantly set glitch, decays in interval
+        setGlitchFactor(5);
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [gameState, targetPhrase, typedChars, streak, multiplier, level, initLevel, playKeystroke]);
+  }, [gameState, targetPhrase, typedChars, streak, multiplier, level, hackProgress, initLevel, playKeystroke]);
+
+  useEffect(() => {
+    if ((gameState !== 'gameover' && gameState !== 'victory') || savedRunRef.current || startTimeRef.current === 0) return;
+    savedRunRef.current = true;
+    const durationMs = Math.max(1500, Date.now() - startTimeRef.current);
+    const { hits, misses } = statsRef.current;
+    const acc = Math.round((hits / Math.max(1, hits + misses)) * 100);
+    const wpm = Math.round((hits / 5) / (durationMs / 60000));
+    recordGameSession({
+      gameId: 'code-breaker',
+      wpm,
+      accuracy: acc,
+      errors: misses,
+      durationMs,
+    });
+  }, [gameState]);
 
   // Stable dynamic style instead of jarring math.random in render
   const containerStyle = {
@@ -239,7 +277,7 @@ export default function CodeBreakerGame() {
             key="playing"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="absolute inset-0 z-10 flex flex-col pt-12 px-8 pb-32"
+            className="absolute inset-0 z-10 flex flex-col pt-12 pl-4 pr-36 sm:pl-8 sm:pr-44 lg:pr-32 pb-32"
           >
             {/* Top HUD */}
             <div className="flex justify-between items-start mb-auto">
@@ -397,11 +435,11 @@ export default function CodeBreakerGame() {
               </div>
             </div>
             <button 
-              onClick={() => setGameState('intro')}
+              onClick={startGame}
               className="px-8 py-4 bg-[#39FF14]/20 border border-[#39FF14]/50 text-[#39FF14] font-bold tracking-widest uppercase hover:bg-[#39FF14] hover:text-black hover:shadow-[0_0_30px_rgba(57,255,20,0.8)] transition-all flex items-center gap-3"
             >
               <Terminal className="w-5 h-5" />
-              Return to Hub
+              Play Again
             </button>
           </motion.div>
         )}

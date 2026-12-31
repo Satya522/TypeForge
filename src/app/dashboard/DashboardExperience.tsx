@@ -82,19 +82,21 @@ export type DashboardPayload = {
   weakKeys: Array<{ key: string; value: number }>;
 };
 
-const DASH_FALLBACK_SESSIONS: RecentSession[] = [
-  { accuracy: 47, duration: 420, label: "Apr 16", mode: "Practice", wpm: 9 },
-  { accuracy: 89, duration: 480, label: "Apr 10", mode: "Practice", wpm: 31 },
-  { accuracy: 99, duration: 390, label: "Apr 9", mode: "Practice", wpm: 22 },
-  { accuracy: 92, duration: 360, label: "Apr 9", mode: "Practice", wpm: 14 },
-];
+const RANK_LADDER = ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Master'];
+
+function getNextRankTier(tier?: string) {
+  const idx = RANK_LADDER.findIndex((t) => t.toLowerCase() === (tier || 'bronze').toLowerCase());
+  const current = idx >= 0 ? RANK_LADDER[idx] : 'Bronze';
+  const next = idx >= 0 && idx < RANK_LADDER.length - 1 ? RANK_LADDER[idx + 1] : 'Apex';
+  return { current, next, targetPoints: (Math.max(0, idx) + 1) * 2000 };
+}
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }
 
 function firstName(name: string) {
-  return name.trim().split(/\s+/)[0] || "Satya";
+  return name.trim().split(/\s+/)[0] || "Typist";
 }
 
 function formatNumber(value: number) {
@@ -131,17 +133,19 @@ function progressStyle(value: number, delay: string): CSSProperties {
 export default function DashboardExperience({ payload }: { payload: DashboardPayload }) {
   const { stats, user } = payload;
   const name = firstName(user.displayName);
-  const readiness = clamp(Math.round(stats.commandScore || 35), 0, 100);
+  const readiness = clamp(Math.round(stats.commandScore || 0), 0, 100);
   const readinessOffset = 314.16 * (1 - readiness / 100);
   const rankPoints = user.rating || 1200;
-  const targetPoints = 2000;
-  const currentWpm = stats.bestWpm || stats.last30AvgWpm || 31;
-  const targetWpm = 40;
+  const { current: currentTier, next: nextTier, targetPoints } = getNextRankTier(user.rankTier);
+  const currentWpm = stats.bestWpm || stats.last30AvgWpm || 0;
+  const targetWpm = Math.max(40, Math.ceil((currentWpm + 10) / 10) * 10);
   const rankPercent = clamp((rankPoints / targetPoints) * 100, 0, 100);
   const speedPercent = clamp((currentWpm / targetWpm) * 100, 0, 100);
-  const activeSessions = clamp(stats.activeDays30 || 1, 0, 30);
-  const sessionCards = Array.from({ length: 4 }, (_, index) => payload.recentSessions[index] ?? DASH_FALLBACK_SESSIONS[index]);
+  const activeSessions = clamp(stats.activeDays30 || 0, 0, 30);
+  const sessionCards = payload.recentSessions.slice(0, 4);
   const sparkValues = sessionCards.map((session) => session.wpm);
+  const lessonsDone = stats.lessonsCompleted ?? 0;
+  const totalRuns = stats.totalSessions ?? payload.recentSessions.length;
 
   return (
     <main className="dash-root">
@@ -235,7 +239,7 @@ export default function DashboardExperience({ payload }: { payload: DashboardPay
             label="STREAK"
             value={`${stats.currentStreak ?? 0}d`}
             tone="warning"
-            hint="Start a session to ignite!"
+            hint={(stats.currentStreak ?? 0) > 0 ? `${stats.currentStreak} day streak active!` : "Start a session to ignite!"}
           />
           <StatCard
             delay="0.3s"
@@ -243,7 +247,7 @@ export default function DashboardExperience({ payload }: { payload: DashboardPay
             label="BADGES"
             value={`${stats.achievements ?? 0}`}
             tone="gold"
-            hint="Complete sessions to earn"
+            hint={(stats.achievements ?? 0) > 0 ? `${stats.achievements} badges unlocked` : "Complete sessions to earn"}
           />
           
           <motion.article 
@@ -304,9 +308,9 @@ export default function DashboardExperience({ payload }: { payload: DashboardPay
                   <span className="text-[10px] font-bold tracking-[0.2em] text-white/50 uppercase">Next Milestone</span>
                 </div>
                 <div className="flex items-baseline gap-2">
-                  <h2 className="text-2xl font-black tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-stone-400 to-stone-200">Bronze</h2>
+                  <h2 className="text-2xl font-black tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-stone-400 to-stone-200">{currentTier}</h2>
                   <ArrowRight className="w-4 h-4 text-white/20" />
-                  <h2 className="text-2xl font-black tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-slate-200 to-white drop-shadow-[0_0_10px_rgba(255,255,255,0.2)]">Silver</h2>
+                  <h2 className="text-2xl font-black tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-slate-200 to-white drop-shadow-[0_0_10px_rgba(255,255,255,0.2)]">{nextTier}</h2>
                 </div>
               </div>
             </div>
@@ -377,25 +381,25 @@ export default function DashboardExperience({ payload }: { payload: DashboardPay
 
             <ol className="dash-route-list">
               <RouteStep
-                state="done"
+                state={lessonsDone > 0 ? "done" : "active"}
                 number="1"
-                title="Warm Up"
-                badge="0 Lessons"
-                description="Completed rhythm check. Your hands are awake."
+                title="Curriculum Mastery"
+                badge={`${lessonsDone} Lessons`}
+                description={lessonsDone > 0 ? "Foundations active. Keep pushing next unlocks." : "Start Lesson 1 in /learn to lock clean placement."}
               />
               <RouteStep
-                state="active"
+                state={totalRuns > 0 ? "active" : "pending"}
                 number="2"
                 title="Core Drill"
-                badge="4 Runs"
-                description="Active focus block. Turn friction into flow."
+                badge={`${totalRuns} Runs`}
+                description="Turn awkward transitions into smooth automatic flow."
               />
               <RouteStep
-                state="pending"
+                state={currentWpm >= targetWpm ? "done" : "pending"}
                 number="3"
-                title="Finish"
-                badge="19 WPM"
-                description="Close with one clean sprint."
+                title="Speed Target"
+                badge={`${Math.round(currentWpm)} WPM`}
+                description={`Push past ${targetWpm} WPM cleanly in Practice Arena.`}
               />
             </ol>
           </article>
@@ -413,22 +417,33 @@ export default function DashboardExperience({ payload }: { payload: DashboardPay
               </div>
             </div>
             <div className="dash-run-tools">
-              <Sparkline values={sparkValues} />
+              {sparkValues.length > 1 && <Sparkline values={sparkValues} />}
               <Link href="/analytics" className="dash-view-all">
                 View All <ArrowRight />
               </Link>
             </div>
           </header>
 
-          <div className="dash-session-grid">
-            {sessionCards.map((session, index) => (
-              <SessionCard key={`${session.label}-${session.wpm}-${session.accuracy}-${index}`} session={session} />
-            ))}
-          </div>
-
-          <footer className="dash-run-footer">
-            Your last run hit {Math.round(sessionCards[0].wpm)} WPM with {Math.round(sessionCards[0].accuracy)}% precision. Keep pushing, {name}.
-          </footer>
+          {sessionCards.length > 0 ? (
+            <>
+              <div className="dash-session-grid">
+                {sessionCards.map((session, index) => (
+                  <SessionCard key={`${session.label}-${session.wpm}-${session.accuracy}-${index}`} session={session} />
+                ))}
+              </div>
+              <footer className="dash-run-footer">
+                Your last run hit {Math.round(sessionCards[0].wpm)} WPM with {Math.round(sessionCards[0].accuracy)}% precision. Keep pushing, {name}.
+              </footer>
+            </>
+          ) : (
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-white/[0.06] bg-white/[0.02] p-8 text-center">
+              <p className="text-sm font-medium text-slate-300">No recorded typing runs yet.</p>
+              <p className="mt-1 text-xs text-slate-400">Complete a Practice drill, Lesson, or Arcade game to populate live telemetry here.</p>
+              <Link href="/practice" className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#4f8dfd] px-5 py-2 text-xs font-semibold text-white transition hover:bg-[#3b7ef6]">
+                Launch First Practice <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          )}
         </section>
 
         <p className="dash-footer-quote dash-animate" style={{ "--dash-delay": "0.6s" } as CSSProperties}>
@@ -1436,10 +1451,6 @@ export default function DashboardExperience({ payload }: { payload: DashboardPay
             width: 100%;
           }
 
-          .dash-button-secondary {
-            display: none;
-          }
-
           .dash-stats,
           .dash-session-grid {
             grid-template-columns: 1fr;
@@ -1607,7 +1618,7 @@ function SessionCard({ session }: { session: RecentSession }) {
       <div className="dash-session-top">
         <div>
           <p className="dash-session-date">{session.label}</p>
-          <p className="dash-session-kind">PRACTICE</p>
+          <p className="dash-session-kind">{(session.mode || 'Practice').toUpperCase()}</p>
         </div>
         <span className="dash-session-key">
           <Keyboard />

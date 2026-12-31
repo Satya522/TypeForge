@@ -4,7 +4,7 @@ import { getServerAuthSession } from '@/lib/auth';
 import Link from 'next/link';
 import Footer from '@/components/Footer';
 import MicroLessonClient from '@/components/MicroLessonClient';
-import { ArrowLeft, Hand, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowLeft, Hand, Lock, ShieldCheck, Sparkles } from 'lucide-react';
 import type { Metadata } from 'next';
 import { LESSON_PASS_ACCURACY } from '@/lib/curriculum';
 
@@ -49,8 +49,33 @@ export default async function LessonPage({ params }: LessonPageProps) {
     notFound();
   }
 
+  const prevLessonRecord =
+    lesson.lessonPath?.lessons.find((l) => l.order === lesson.order - 1) ?? null;
   const nextLessonRecord =
     lesson.lessonPath?.lessons.find((l) => l.order > lesson.order) ?? null;
+
+  let isLockedForUser = false;
+  if (session?.user?.id && lesson.order > 1) {
+    const prereqId = lesson.unlockLessonId ?? null;
+    const prereqRow = prereqId
+      ? await prisma.userLessonProgress.findUnique({
+          where: { userId_lessonId: { userId: session.user.id, lessonId: prereqId } },
+          select: { completed: true },
+        })
+      : prevLessonRecord
+        ? await prisma.userLessonProgress.findFirst({
+            where: {
+              userId: session.user.id,
+              lesson: { slug: prevLessonRecord.slug },
+            },
+            select: { completed: true },
+          })
+        : null;
+
+    if (!prereqRow?.completed) {
+      isLockedForUser = true;
+    }
+  }
 
   const blocks = lesson.contentBlocks.map((block) => ({ id: block.id, content: block.content }));
 
@@ -102,13 +127,44 @@ export default async function LessonPage({ params }: LessonPageProps) {
             )}
           </div>
 
-          <MicroLessonClient
-            blocks={blocks}
-            lessonId={lesson.id}
-            xpReward={lesson.xpReward}
-            pathSlug={lesson.lessonPath?.slug}
-            nextLesson={nextLessonRecord ? { slug: nextLessonRecord.slug, title: nextLessonRecord.title } : null}
-          />
+          {isLockedForUser ? (
+            <div className="rounded-2xl border border-amber-500/30 bg-[#070b14] p-8 text-center">
+              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-amber-500/30 bg-amber-500/10 text-amber-400">
+                <Lock className="h-5 w-5" />
+              </div>
+              <h2 className="text-xl font-bold text-white">Lesson Locked</h2>
+              <p className="mx-auto mt-2 max-w-md text-sm text-slate-400">
+                Complete the previous lesson with at least {LESSON_PASS_ACCURACY}% accuracy to unlock{' '}
+                <strong className="text-white">{lesson.title}</strong>.
+              </p>
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                {prevLessonRecord && (
+                  <Link
+                    href={`/lesson/${prevLessonRecord.slug}`}
+                    className="rounded-full bg-[#00d4b8] px-5 py-2.5 text-xs font-bold text-[#031210] transition hover:brightness-110"
+                  >
+                    Go to {prevLessonRecord.title}
+                  </Link>
+                )}
+                {lesson.lessonPath && (
+                  <Link
+                    href={`/learn/${lesson.lessonPath.slug}`}
+                    className="rounded-full border border-white/15 bg-white/[0.04] px-5 py-2.5 text-xs font-semibold text-slate-200 transition hover:bg-white/[0.08]"
+                  >
+                    View Track Syllabus
+                  </Link>
+                )}
+              </div>
+            </div>
+          ) : (
+            <MicroLessonClient
+              blocks={blocks}
+              lessonId={lesson.id}
+              xpReward={lesson.xpReward}
+              pathSlug={lesson.lessonPath?.slug}
+              nextLesson={nextLessonRecord ? { slug: nextLessonRecord.slug, title: nextLessonRecord.title } : null}
+            />
+          )}
         </div>
       </main>
       <Footer />

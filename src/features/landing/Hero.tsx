@@ -9,15 +9,24 @@ import KeyboardHeatmap from '@/components/ui/KeyboardHeatmap';
 import KineticHeadline from '@/components/hero/KineticHeadline';
 import AnimatedHeroSubtitle from '@/components/hero/AnimatedHeroSubtitle';
 
-/* ── Typing simulation text (7 crisp lines matched to keyboard height) ── */
+/* ── Typing simulation text (rich multi-phase TypeScript/telemetry sequence) ── */
 const typingLines = [
   "import { engine } from '@typeforge/core';",
-  "const session = engine.init('practice');",
+  "const session = engine.init('precision');",
   "session.on('keystroke', (event) => {",
   "  const wpm = keyboard.measure('wpm');",
-  "  if (wpm > 90) unlock('mastery');",
+  "  const acc = keyboard.measure('accuracy');",
+  "  if (wpm > 90 && acc >= 98) unlock('mastery');",
   "  focus.track('home-row', event.key);",
   "});",
+  "const heatmap = engine.buildWeakKeys(session);",
+  "if (heatmap.drift > 0.04) {",
+  "  queue.push('adaptive-drill', heatmap.keys);",
+  "}",
+  "const combo = streak.increase('rhythm');",
+  "engine.emit('telemetry', { wpm: 104, combo });",
+  "keyboard.calibrate('switch', 'tactile-pro');",
+  "session.commit({ rank: 'Diamond', clean: true });",
 ];
 
 function mapCharToHeatmapKey(ch: string): string {
@@ -114,19 +123,25 @@ function renderCodeLine(line: string) {
 function useAnimatedCounter(target: number, duration = 2000, delay = 800) {
   const [count, setCount] = useState(0);
   useEffect(() => {
+    let rafId = 0;
     const timeout = setTimeout(() => {
-      let start = 0;
+      const start = 0;
       const startTime = performance.now();
       const step = (now: number) => {
         const elapsed = now - startTime;
         const progress = Math.min(elapsed / duration, 1);
         const eased = 1 - Math.pow(1 - progress, 3);
         setCount(Math.round(start + (target - start) * eased));
-        if (progress < 1) requestAnimationFrame(step);
+        if (progress < 1) {
+          rafId = requestAnimationFrame(step);
+        }
       };
-      requestAnimationFrame(step);
+      rafId = requestAnimationFrame(step);
     }, delay);
-    return () => clearTimeout(timeout);
+    return () => {
+      clearTimeout(timeout);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, [target, duration, delay]);
   return count;
 }
@@ -183,7 +198,7 @@ function TypingSimulator({
 
   return (
     <div
-      className="h-[238px] w-[400px] max-w-full overflow-hidden whitespace-pre text-[0.82rem] font-medium leading-[1.9] tracking-normal"
+      className="h-[238px] w-full max-w-[400px] overflow-x-auto overflow-y-hidden whitespace-pre text-[0.78rem] font-medium leading-[1.9] tracking-normal [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden sm:text-[0.82rem]"
       style={{ fontFamily: 'var(--font-code), "JetBrains Mono", monospace' }}
     >
       {displayedLines.map((line, i) => (

@@ -29,6 +29,7 @@ export default function WeakKeysClient({
   authenticated,
 }: WeakKeysClientProps) {
   const [selectedKeys, setSelectedKeys] = useState<string[]>(initialKeys);
+  const [activeSource, setActiveSource] = useState<'telemetry' | 'custom' | 'default'>(source);
   const [drillText, setDrillText] = useState<string>(initialDrillText);
   const [variant, setVariant] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -128,6 +129,7 @@ export default function WeakKeysClient({
     const nextVar = variant + 1;
     setVariant(nextVar);
     setSelectedKeys(nextKeys);
+    setActiveSource('custom');
     fetchNewDrill(nextKeys, nextVar);
   };
 
@@ -189,7 +191,7 @@ export default function WeakKeysClient({
           <div className="flex items-center gap-2">
             <Target className="h-4 w-4 text-[#00d4b8]" />
             <span className="font-code text-xs uppercase tracking-wider text-slate-300">
-              {source === 'telemetry'
+              {activeSource === 'telemetry'
                 ? 'Detected Weakest Keys (From Recent Telemetry)'
                 : 'Target Focus Keys (Select up to 6)'}
             </span>
@@ -309,8 +311,9 @@ export default function WeakKeysClient({
         <Button
           variant="secondary"
           onClick={() => {
-            savedRunRef.current = false;
-            restart();
+            const nextVar = variant + 1;
+            setVariant(nextVar);
+            fetchNewDrill(selectedKeys, nextVar);
           }}
         >
           Restart Warmup

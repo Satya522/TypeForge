@@ -1,9 +1,11 @@
+import Link from 'next/link'
 import {
   CalendarDays,
   Flame,
   Gauge,
   Medal,
   Radio,
+  Settings,
   Shield,
   Sparkles,
   Target,
@@ -345,6 +347,13 @@ export function UserProfileSummary({
                 <CalendarDays size={13} />
                 Joined {formatDate(createdAt)}
               </span>
+              <Link
+                href="/settings"
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-medium text-zinc-200 transition hover:border-white/25 hover:bg-white/[0.08] hover:text-white"
+              >
+                <Settings size={12} />
+                Edit settings
+              </Link>
             </p>
             <p className="mt-5 max-w-2xl [text-wrap:pretty] text-[15px] leading-7 text-zinc-400">
               {tagline}
@@ -396,7 +405,7 @@ export function UserProfileSummary({
                 index > 0 && 'lg:border-l lg:border-white/[0.04]'
               )}
             >
-              <p className="flex items-center justify-between gap-4 text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-600">
+              <p className="flex items-center justify-between gap-4 text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-400">
                 <span>{metric.label}</span>
                 <Icon
                   size={16}
@@ -409,7 +418,7 @@ export function UserProfileSummary({
               <p className="mt-4 text-[2rem] font-semibold tracking-[-0.06em] text-white">
                 {metric.value}
               </p>
-              <p className="mt-1 text-[12px] leading-5 text-zinc-600">
+              <p className="mt-1 text-[12px] leading-5 text-zinc-400">
                 {metric.detail}
               </p>
             </li>
@@ -435,14 +444,14 @@ export function UserProfileSummary({
                 key={item.label}
                 className="grid gap-2 py-4 transition-colors duration-150 ease-out hover:text-white sm:grid-cols-[10rem_1fr] sm:items-center"
               >
-                <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-zinc-600">
+                <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-zinc-400">
                   {item.label}
                 </span>
                 <span className="flex flex-wrap items-center justify-between gap-3">
                   <span className="text-[15px] font-medium text-zinc-200">
                     {item.value}
                   </span>
-                  <span className="text-[12px] text-zinc-600">{item.meta}</span>
+                  <span className="text-[12px] text-zinc-400">{item.meta}</span>
                 </span>
               </li>
             ))}

@@ -108,6 +108,14 @@ function SkillCard({ skill, onClick }: { skill: Skill; onClick: () => void }) {
     Legendary: 'rgba(245,158,11,0.4)'
   };
 
+  const spotlightBackground = useMotionTemplate`
+    radial-gradient(
+      600px circle at ${mouseX}px ${mouseY}px,
+      ${glowColors[skill.rarity]},
+      transparent 80%
+    )
+  `;
+
   return (
     <motion.div
       ref={ref}
@@ -131,15 +139,7 @@ function SkillCard({ skill, onClick }: { skill: Skill; onClick: () => void }) {
         <>
           <motion.div
             className="pointer-events-none absolute -inset-px rounded-3xl opacity-0 transition duration-500 group-hover:opacity-100 z-20"
-            style={{
-              background: useMotionTemplate`
-                radial-gradient(
-                  600px circle at ${mouseX}px ${mouseY}px,
-                  ${glowColors[skill.rarity]},
-                  transparent 80%
-                )
-              `
-            }}
+            style={{ background: spotlightBackground }}
           />
           <div className="absolute inset-0 bg-gradient-to-b from-white/[0.02] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
         </>
@@ -229,7 +229,6 @@ export default function EvolutionRealmOverlay({
   const [selectedSkill, setSelectedSkill] = useState<Skill | null>(null);
   const [masteredIds, setMasteredIds] = useState<string[]>([]);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const lenisRef = useRef<any>(null);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -285,23 +284,29 @@ export default function EvolutionRealmOverlay({
     } catch {}
   };
 
-  // Body lock & Scroll reset
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-      
-      // Reset scroll position on open
-      if (scrollContainerRef.current) {
-        scrollContainerRef.current.scrollTop = 0;
-      }
-      
-      return () => {
-        document.body.style.overflow = 'unset';
-      };
-    } else {
+    if (!isOpen) {
       document.body.style.overflow = 'unset';
+      return;
     }
-  }, [isOpen]);
+
+    document.body.style.overflow = 'hidden';
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTop = 0;
+    }
+
+    const onEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (selectedSkill) setSelectedSkill(null);
+        else onClose();
+      }
+    };
+    window.addEventListener('keydown', onEscape);
+    return () => {
+      document.body.style.overflow = 'unset';
+      window.removeEventListener('keydown', onEscape);
+    };
+  }, [isOpen, onClose, selectedSkill]);
 
   useEffect(() => {
     if (isOpen) {

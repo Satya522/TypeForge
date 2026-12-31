@@ -87,8 +87,8 @@ export default function NavPrimaryLinks({
               className={cn(
                 'group relative inline-flex h-[36px] shrink-0 items-center justify-center gap-1.5 rounded-full px-[18px] text-[13.5px] font-[520] leading-none tracking-[-0.01em] outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-white/20 hover:![transform:none]',
                 isBrowseLit
-                  ? 'border border-white/[0.08] bg-white/[0.10] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
-                  : 'border border-transparent text-[#9aa0a6] hover:bg-white/[0.06] hover:text-white'
+                  ? 'border border-white/[0.12] bg-white/[0.13] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]'
+                  : 'border border-transparent text-slate-200 hover:bg-white/[0.08] hover:text-white'
               )}
               onClick={() => {
                 lockPendingTarget(BROWSE_KEY);
@@ -107,7 +107,7 @@ export default function NavPrimaryLinks({
                 className={cn(
                   'relative z-10 h-4 w-4 transition-transform duration-150',
                   isBrowseOpen && 'rotate-180',
-                  isBrowseLit ? 'text-white' : 'text-[#9aa0a6] group-hover:text-white'
+                  isBrowseLit ? 'text-white' : 'text-slate-200 group-hover:text-white'
                 )}
               />
             </button>
@@ -123,8 +123,8 @@ export default function NavPrimaryLinks({
             className={cn(
               'group relative inline-flex h-[36px] shrink-0 items-center justify-center rounded-full px-[18px] text-[13.5px] font-[520] leading-none tracking-[-0.01em] outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-white/20 hover:![transform:none]',
               isActive
-                ? 'border border-white/[0.08] bg-white/[0.10] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
-                : 'border border-transparent text-[#9aa0a6] hover:bg-white/[0.06] hover:text-white'
+                ? 'border border-white/[0.12] bg-white/[0.13] font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]'
+                : 'border border-transparent text-slate-200 hover:bg-white/[0.08] hover:text-white'
             )}
           >
             <span className="relative z-10">{item.label}</span>

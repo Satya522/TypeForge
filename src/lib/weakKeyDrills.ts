@@ -135,8 +135,16 @@ export function generateWeakKeyRecoveryDrill(rawKeys: string[], seedOffset = 0):
     selectedWords.push(candidate);
   }
 
-  // Stage 3: Connecting cadence sentence
-  const closingPhrase = 'Clean accuracy repairs weak finger travel and builds steady flow.';
+  // Stage 3: Rotating connecting cadence phrases
+  const closingPhrases = [
+    'Clean accuracy repairs weak finger travel and builds steady flow.',
+    'Calm posture and deliberate strokes eliminate stubborn repeat errors.',
+    'Trust finger return paths over rushed bursts during dense patterns.',
+    'Lock every transition cleanly before pushing your overall pace.',
+    'Even cadence across awkward bigrams turns weak keys into strengths.',
+    'Relaxed wrists and crisp releases carry precision through fast sprints.',
+  ];
+  const closingPhrase = closingPhrases[Math.abs(seedOffset) % closingPhrases.length];
 
   const drillText = [
     warmupTokens.join(' '),

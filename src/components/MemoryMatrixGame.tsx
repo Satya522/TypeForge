@@ -5,10 +5,11 @@ import { motion, AnimatePresence } from "framer-motion";
 import { BrainCircuit, Play, ShieldAlert, Zap, Skull, Shield, AlertTriangle, Hash } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useMechanicalSound } from "@/hooks/useMechanicalSound";
+import { recordGameSession } from "@/lib/recordGameSession";
 
-// Random strings for memory. Mix of words or hex depending on level.
+// Procedural varied sequences: hex codes, port opcodes, and alphanumeric tokens as level scales
 const generateSequence = (level: number): string => {
-  const chars = 'ABCDEF1234567890';
+  const chars = level >= 4 ? 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' : 'ABCDEF1234567890';
   const length = Math.min(4 + Math.floor(level / 2), 12);
   let result = '';
   for (let i = 0; i < length; i++) {
@@ -35,14 +36,20 @@ export default function MemoryMatrixGame() {
   const [initialFlashTime, setInitialFlashTime] = useState(0);
   
   const [isShaking, setIsShaking] = useState(false);
+  const [isTransitioningLevel, setIsTransitioningLevel] = useState(false);
   const playSound = useMechanicalSound(true);
   const inputRef = useRef<HTMLInputElement>(null);
+  const statsRef = useRef({ hits: 0, misses: 0, startTime: 0 });
+  const savedRunRef = useRef(false);
 
   // Background Neural Network Matrix Canvas
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engine = useRef({ width: 800, height: 600, nodes: [] as any[] });
 
   const initGame = () => {
+    statsRef.current = { hits: 0, misses: 0, startTime: Date.now() };
+    savedRunRef.current = false;
+    setIsTransitioningLevel(false);
     setGameState("countdown");
     setLevel(1);
     setLives(3);
@@ -56,12 +63,13 @@ export default function MemoryMatrixGame() {
     const seq = generateSequence(lvl);
     setTargetSequence(seq);
     setTypedSequence("");
+    setIsTransitioningLevel(false);
     
     const flashDur = getFlashDuration(lvl);
     setInitialFlashTime(flashDur);
     setFlashTimeLeft(flashDur);
     setGameState("memorize");
-    playSound("error"); // Sci-fi blip for data transmission
+    playSound("error");
   }, [playSound]);
 
   // Countdown Logic
@@ -115,32 +123,33 @@ export default function MemoryMatrixGame() {
   }, [gameState]);
 
   const handleInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (gameState !== "recall") return;
+    if (gameState !== "recall" || isTransitioningLevel) return;
     
     const val = e.target.value.toUpperCase();
     const lastChar = val[val.length - 1];
     const expectedChar = targetSequence[val.length - 1];
 
     if (val.length <= typedSequence.length) {
-       // Backspacing not allowed
        return;
     }
 
     if (lastChar === expectedChar) {
+      statsRef.current.hits += 1;
       playSound("normal");
       setTypedSequence(val);
       setScore(s => s + 50 + (level * 10));
 
       if (val.length === targetSequence.length) {
+        setIsTransitioningLevel(true);
         playSound("space");
         setScore(s => s + 500 + (level * 100));
         setTimeout(() => {
           setLevel(l => l + 1);
           startLevel(level + 1);
-        }, 1000); // 1 sec pause before next level
+        }, 900);
       }
     } else {
-      // Mistake!
+      statsRef.current.misses += 1;
       playSound("error");
       setIsShaking(true);
       setTimeout(() => setIsShaking(false), 500);
@@ -149,16 +158,30 @@ export default function MemoryMatrixGame() {
       if (lives <= 1) {
         setGameState("gameover");
       } else {
-        // Punish by clearing typed so far or let them continue? Wait, if they make a mistake, 
-        // in Simon Says you usually have to restart the sequence or you fail completely.
-        // Let's reset the typed sequence and immediately show them the string again!
+        setIsTransitioningLevel(true);
         setTypedSequence("");
         setTimeout(() => {
-           startLevel(level); // Flash it again
+           startLevel(level);
         }, 600);
       }
     }
   };
+
+  useEffect(() => {
+    if (gameState !== "gameover" || savedRunRef.current || statsRef.current.startTime === 0) return;
+    savedRunRef.current = true;
+    const durationMs = Math.max(1500, Date.now() - statsRef.current.startTime);
+    const { hits, misses } = statsRef.current;
+    const acc = Math.round((hits / Math.max(1, hits + misses)) * 100);
+    const wpm = Math.round((hits / 5) / (durationMs / 60000));
+    recordGameSession({
+      gameId: "memory-matrix",
+      wpm,
+      accuracy: acc,
+      errors: misses,
+      durationMs,
+    });
+  }, [gameState]);
 
   // Canvas Neural Network Animation
   useEffect(() => {
@@ -253,8 +276,8 @@ export default function MemoryMatrixGame() {
              backgroundSize: '100% 100%, 40px 40px, 40px 40px',
            }} />
 
-      {/* Hidden input */}
-      {gameState === "recall" && (
+      {/* Persistent hidden input so mobile virtual keyboard stays active across memorize/recall */}
+      {(gameState === "memorize" || gameState === "recall") && (
         <input 
           ref={inputRef}
           className="fixed top-0 left-0 w-px h-px opacity-0 pointer-events-none -z-50"
@@ -266,7 +289,7 @@ export default function MemoryMatrixGame() {
 
       {/* Main HUD */}
       {(gameState === "memorize" || gameState === "recall") && (
-        <div className="absolute top-14 sm:top-4 left-4 sm:left-8 right-4 sm:right-28 flex justify-between items-start gap-3 z-20 pointer-events-none">
+        <div className="absolute top-14 sm:top-4 left-4 sm:left-8 right-4 sm:right-44 lg:right-32 flex justify-between items-start gap-3 z-20 pointer-events-none">
           <motion.div initial={{ x: -20, opacity: 0 }} animate={{ x: 0, opacity: 1 }} className="flex gap-6">
             <div className="bg-[#0f0418]/80 backdrop-blur-xl border border-pink-500/20 px-6 py-4 rounded-2xl flex flex-col shadow-[0_0_30px_rgba(232,121,249,0.1)]">
                <span className="text-[10px] text-pink-400/60 font-black tracking-[0.3em] uppercase mb-1">Matrix Level</span>

@@ -15,7 +15,12 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic';
 
-function getDateRange(period: string) {
+function normalizePeriod(period?: string): 'daily' | 'weekly' | 'all' {
+  if (period === 'weekly' || period === 'all') return period;
+  return 'daily';
+}
+
+function getDateRange(period: 'daily' | 'weekly' | 'all') {
   const now = new Date();
   switch (period) {
     case 'weekly': {
@@ -40,13 +45,16 @@ interface LeaderboardPageProps {
 
 export default async function LeaderboardPage({ searchParams }: LeaderboardPageProps) {
   const session = await getServerAuthSession();
-  const { period = 'daily' } = await searchParams;
+  const { period: rawPeriod } = await searchParams;
+  const period = normalizePeriod(rawPeriod);
   const since = getDateRange(period);
 
   const leaderboard = await prisma.practiceSession.groupBy({
     by: ['userId'],
     where: {
       type: 'PRACTICE',
+      sessionDuration: { gte: 5 },
+      accuracy: { gte: 50 },
       ...(since ? { createdAt: { gte: since } } : {}),
     },
     _max: {
@@ -56,11 +64,10 @@ export default async function LeaderboardPage({ searchParams }: LeaderboardPageP
       accuracy: true,
     },
     take: 25,
-    orderBy: {
-      _max: {
-        wpm: 'desc',
-      },
-    },
+    orderBy: [
+      { _max: { wpm: 'desc' } },
+      { _avg: { accuracy: 'desc' } },
+    ],
   });
 
   const userIds = leaderboard.map((entry) => entry.userId);

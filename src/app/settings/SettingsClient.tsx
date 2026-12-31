@@ -94,8 +94,7 @@ const accentOptions: ChoiceOption<string>[] = [
 ]
 
 const themeOptions: ChoiceOption<SettingsValues['theme']>[] = [
-  { description: 'Low light', label: 'Dark', value: 'dark' },
-  { description: 'Bright shell', label: 'Light', value: 'light' },
+  { description: 'Obsidian studio surface', label: 'Dark', value: 'dark' },
 ]
 
 const fontOptions: FontOption[] = [
@@ -106,22 +105,34 @@ const fontOptions: FontOption[] = [
     value: 'Inter',
   },
   {
-    description: 'Neutral rhythm',
-    label: 'Roboto',
-    sample: 'Aa',
-    value: 'Roboto',
-  },
-  {
-    description: 'Typing focus',
-    label: 'Monospace',
+    description: 'Sharp developer mono',
+    label: 'JetBrains Mono',
     sample: '{}',
-    value: 'monospace',
+    value: 'JetBrains Mono',
   },
   {
-    description: 'Code practice',
-    label: 'Source Code Pro',
+    description: 'Ligature code mono',
+    label: 'Fira Code',
+    sample: '=>',
+    value: 'Fira Code',
+  },
+  {
+    description: 'Crisp studio mono',
+    label: 'Roboto Mono',
     sample: '</>',
-    value: 'Source Code Pro',
+    value: 'Roboto Mono',
+  },
+  {
+    description: 'Geometric terminal',
+    label: 'Space Mono',
+    sample: '0x',
+    value: 'Space Mono',
+  },
+  {
+    description: 'Technical editorial',
+    label: 'IBM Plex Mono',
+    sample: 'fn',
+    value: 'IBM Plex Mono',
   },
 ]
 
@@ -497,7 +508,7 @@ export default function SettingsClient({
             data-motion-section="reveal"
           >
             <span>
-              <span className="text-[11px] font-medium uppercase tracking-[0.28em] text-zinc-600">
+              <span className="text-[11px] font-medium uppercase tracking-[0.28em] text-zinc-400">
                 TypeForge
               </span>
               <h1 className="mt-2 text-[28px] font-semibold tracking-[-0.04em] text-white sm:text-[34px]">
@@ -572,7 +583,7 @@ export default function SettingsClient({
             <fieldset className="min-w-0">
               <legend
                 id="identity-title"
-                className="text-[11px] font-medium uppercase tracking-[0.24em] text-zinc-600"
+                className="text-[11px] font-medium uppercase tracking-[0.24em] text-zinc-400"
               >
                 Identity
               </legend>
@@ -608,7 +619,7 @@ export default function SettingsClient({
                   }
                 >
                   <span className="relative w-full sm:w-[22rem]">
-                    <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[14px] text-zinc-600">
+                    <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[14px] text-zinc-400">
                       @
                     </span>
                     <input

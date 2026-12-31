@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Play, Trophy, ShieldAlert, Skull, Zap, Heart } from "lucide-react";
+import { recordGameSession } from "@/lib/recordGameSession";
 
 /* ─── CONSTANTS ──────────────────────────────────────── */
 const CORE_HP = 100;
@@ -14,18 +15,24 @@ const WORD_POOL_EASY = [
   "hack", "byte", "node", "ping", "sync", "data", "port", "link",
   "code", "root", "exec", "scan", "wire", "lock", "void", "grid",
   "bash", "core", "chip", "loop", "heap", "flag", "sudo", "null",
+  "auth", "mint", "edge", "host", "disk", "pipe", "task", "flux",
+  "echo", "hash", "fork", "load", "dump", "trap", "mask", "diff"
 ];
 const WORD_POOL_MED = [
   "cipher", "kernel", "daemon", "packet", "inject", "breach",
   "shield", "socket", "thread", "binary", "decode", "access",
   "vector", "filter", "tunnel", "module", "proxy", "buffer",
   "script", "render", "deploy", "signal", "cypher", "matrix",
+  "router", "schema", "stream", "lambda", "beacon", "token",
+  "parser", "uptime", "sandbox", "runtime", "commit", "worker"
 ];
 const WORD_POOL_HARD = [
   "firewall", "protocol", "compiler", "overflow", "rootkit",
   "firmware", "deadlock", "debugger", "malware", "exploit",
   "backdoor", "endpoint", "traverse", "allocate", "dispatch",
   "sequence", "compress", "decrypts", "terminal", "interlock",
+  "checksum", "throttle", "callback", "telemetry", "baseline",
+  "mutation", "pipeline", "resolver", "snapshot", "wildcard"
 ];
 
 /* ─── TYPES ──────────────────────────────────────────── */
@@ -122,7 +129,7 @@ export default function CyberDefendGame() {
   const [bestCombo, setBestCombo] = useState(0);
   const [typed, setTyped] = useState("");
   const [kills, setKills] = useState(0);
-  const [totalWords, setTotalWords] = useState(0);
+  const statsRef = useRef({ hits: 0, misses: 0, startTime: 0, saved: false });
 
   // Engine refs (not in state for perf)
   const engine = useRef({
@@ -240,28 +247,11 @@ export default function CyberDefendGame() {
   useEffect(() => {
     resizeCanvas();
     window.addEventListener("resize", resizeCanvas);
-    return () => window.removeEventListener("resize", resizeCanvas);
+    return () => {
+      window.removeEventListener("resize", resizeCanvas);
+      audioCtxRef.current?.close?.().catch(() => {});
+    };
   }, [resizeCanvas]);
-
-  /* ─── SPAWN ENEMY ──────────────────────────────────── */
-  const spawnEnemy = useCallback(() => {
-    const eng = engine.current;
-    const angle = Math.random() * Math.PI * 2;
-    const word = pickWord(eng.wave, eng.usedWords);
-    eng.usedWords.add(word);
-    const color = ENEMY_COLORS[Math.floor(Math.random() * ENEMY_COLORS.length)];
-
-    eng.enemies.push({
-      id: ++eng.enemyIdCounter,
-      word,
-      angle,
-      dist: eng.spawnRadius + 40,
-      speed: speedForWave(eng.wave) + Math.random() * 0.15,
-      hp: 1,
-      color,
-      typed: 0,
-    });
-  }, []);
 
   /* ─── KILL ENEMY ───────────────────────────────────── */
   const killEnemy = useCallback((enemy: Enemy) => {
@@ -338,6 +328,20 @@ export default function CyberDefendGame() {
     if (eng.coreHp <= 0) {
       eng.status = "gameover";
       setStatus("gameover");
+      if (!statsRef.current.saved && statsRef.current.startTime > 0) {
+        statsRef.current.saved = true;
+        const durationMs = Math.max(1500, Date.now() - statsRef.current.startTime);
+        const { hits, misses } = statsRef.current;
+        const acc = Math.round((hits / Math.max(1, hits + misses)) * 100);
+        const wpm = Math.round((hits / 5) / (durationMs / 60000));
+        recordGameSession({
+          gameId: "cyber-defend",
+          wpm,
+          accuracy: acc,
+          errors: misses,
+          durationMs,
+        });
+      }
     }
   }, [playSound]);
 
@@ -347,11 +351,10 @@ export default function CyberDefendGame() {
     eng.wave = waveNum;
     eng.enemiesToSpawn = enemiesForWave(waveNum);
     eng.spawnTimer = 0;
-    eng.usedWords.clear();
+    if (eng.usedWords.size > 75) eng.usedWords.clear();
     eng.status = "playing";
     setWave(waveNum);
     setStatus("playing");
-    setTotalWords(prev => prev + 0); // keep total
     playSound("wave");
   }, [playSound]);
 
@@ -375,13 +378,13 @@ export default function CyberDefendGame() {
     eng.damageFlash = 0;
     eng.killFlash = 0;
     eng.usedWords.clear();
+    statsRef.current = { hits: 0, misses: 0, startTime: Date.now(), saved: false };
 
     setCoreHp(CORE_HP);
     setScore(0);
     setCombo(0);
     setBestCombo(0);
     setKills(0);
-    setTotalWords(0);
     setTyped("");
 
     setStatus("countdown");
@@ -461,9 +464,11 @@ export default function CyberDefendGame() {
         target.typed = val.length;
         eng.typed = val;
         setTyped(val);
+        statsRef.current.hits += 1;
         playSound("normal");
       } else {
         // Wrong key
+        statsRef.current.misses += 1;
         playSound("fail");
         eng.combo = 0;
         setCombo(0);
@@ -483,17 +488,18 @@ export default function CyberDefendGame() {
         target.typed = val.length;
         eng.typed = val;
         setTyped(val);
+        statsRef.current.hits += 1;
         playSound("normal");
 
         // Check if word completed
         if (val === target.word) {
-          setTotalWords(prev => prev + 1);
           killEnemy(target);
           if (inputRef.current) inputRef.current.value = "";
           return;
         }
       } else {
         // Wrong key
+        statsRef.current.misses += 1;
         playSound("fail");
         eng.combo = 0;
         setCombo(0);
@@ -954,7 +960,7 @@ export default function CyberDefendGame() {
       {(status === "playing" || status === "waveBreak") && (
         <>
           {/* Top Bar */}
-          <div className="absolute top-6 w-full max-w-5xl px-8 flex justify-between items-start z-20">
+          <div className="absolute top-14 sm:top-6 w-full max-w-5xl px-4 sm:pl-8 sm:pr-44 lg:pr-32 flex justify-between items-start gap-2 z-20">
             {/* Core HP */}
             <div className="flex flex-col gap-2">
               <div className="flex items-center gap-2">

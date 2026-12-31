@@ -62,28 +62,28 @@ export default async function TeacherPage() {
   return (
     <>
       
-      <main className="pt-24 pb-12 px-6 mx-auto max-w-5xl">
-        <h1 className="text-3xl font-bold text-gray-100 mb-6">Teacher Portal</h1>
-        <p className="text-gray-400 mb-4">
-          View your students\' progress at a glance. This prototype shows aggregated data for all users.
+      <main className="min-h-[75vh] bg-[#02050b] pt-24 pb-12 px-6 mx-auto max-w-5xl text-slate-100">
+        <h1 className="text-3xl font-bold text-white mb-3">Teacher Portal</h1>
+        <p className="text-slate-400 mb-6">
+          View your students&apos; progress at a glance. Aggregated training summary across all registered accounts.
         </p>
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-surface-300">
+        <div className="overflow-x-auto rounded-2xl border border-white/[0.08] bg-[#060b16]">
+          <table className="min-w-full divide-y divide-white/[0.08]">
             <thead>
-              <tr>
-                <th className="px-3 py-2 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Name</th>
-                <th className="px-3 py-2 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Lessons Completed</th>
-                <th className="px-3 py-2 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Avg WPM</th>
-                <th className="px-3 py-2 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Avg Accuracy</th>
+              <tr className="bg-white/[0.02]">
+                <th className="px-4 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">Name</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">Lessons Completed</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">Avg WPM</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider">Avg Accuracy</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-surface-300">
+            <tbody className="divide-y divide-white/[0.06]">
               {rows.map((row) => (
-                <tr key={row.id} className="bg-surface-200">
-                  <td className="px-3 py-2 whitespace-nowrap text-gray-300">{row.name}</td>
-                  <td className="px-3 py-2 whitespace-nowrap text-gray-300">{row.completedLessons}</td>
-                  <td className="px-3 py-2 whitespace-nowrap text-gray-300">{row.avgWpm}</td>
-                  <td className="px-3 py-2 whitespace-nowrap text-gray-300">{row.avgAcc}%</td>
+                <tr key={row.id} className="hover:bg-white/[0.02] transition-colors">
+                  <td className="px-4 py-3 whitespace-nowrap text-slate-200 font-medium">{row.name}</td>
+                  <td className="px-4 py-3 whitespace-nowrap text-slate-300">{row.completedLessons}</td>
+                  <td className="px-4 py-3 whitespace-nowrap text-slate-300">{row.avgWpm}</td>
+                  <td className="px-4 py-3 whitespace-nowrap text-slate-300">{row.avgAcc}%</td>
                 </tr>
               ))}
             </tbody>

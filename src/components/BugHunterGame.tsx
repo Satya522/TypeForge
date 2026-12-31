@@ -1,10 +1,12 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Bug, CheckCircle2, Play, RotateCcw, SkipForward, Trophy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useMechanicalSound } from '@/hooks/useMechanicalSound';
+import { shuffleArray } from '@/lib/textPool';
+import { recordGameSession } from '@/lib/recordGameSession';
 
 interface BugTicket {
   id: string;
@@ -91,6 +93,146 @@ const BUG_TICKETS: BugTicket[] = [
     fixedLine: 'return JSON.parse(localStorage.getItem("keys") || "[]");',
     contextAfter: ['}'],
   },
+  {
+    id: 'bug_react_key',
+    language: 'React JSX',
+    title: 'Index Key Causing Stale List',
+    hint: 'Use item.id instead of array index i.',
+    contextBefore: ['{items.map((item, i) => ('],
+    buggyLine: '  <Row key={i} data={item} />',
+    fixedLine: '<Row key={item.id} data={item} />',
+    contextAfter: ['))}'],
+  },
+  {
+    id: 'bug_ts_nullish',
+    language: 'TypeScript',
+    title: 'Zero Treated as Falsy Default',
+    hint: 'Use nullish coalescing ?? instead of || so 0 stays valid.',
+    contextBefore: ['export function readCount(n?: number) {'],
+    buggyLine: '  return n || 10;',
+    fixedLine: 'return n ?? 10;',
+    contextAfter: ['}'],
+  },
+  {
+    id: 'bug_py_mutable_default',
+    language: 'Python',
+    title: 'Shared Mutable Default Argument',
+    hint: 'Default tags parameter to None instead of [].',
+    contextBefore: ['# Avoid leaking list across calls'],
+    buggyLine: 'def add_tag(tag: str, tags: list[str] = []):',
+    fixedLine: 'def add_tag(tag: str, tags: list[str] | None = None):',
+    contextAfter: ['    tags = tags or []'],
+  },
+  {
+    id: 'bug_sql_group',
+    language: 'SQL',
+    title: 'Invalid Aggregate Filter Clause',
+    hint: 'Filter aggregated COUNT with HAVING instead of WHERE.',
+    contextBefore: ['SELECT "userId", COUNT(*) FROM "PracticeSession"', 'GROUP BY "userId"'],
+    buggyLine: 'WHERE COUNT(*) >= 5;',
+    fixedLine: 'HAVING COUNT(*) >= 5;',
+    contextAfter: ['ORDER BY COUNT(*) DESC;'],
+  },
+  {
+    id: 'bug_js_sort_num',
+    language: 'JavaScript',
+    title: 'Lexicographic Numeric Sort Bug',
+    hint: 'Provide numeric comparator (a, b) => a - b.',
+    contextBefore: ['export function sortScores(nums) {'],
+    buggyLine: '  return [...nums].sort();',
+    fixedLine: 'return [...nums].sort((a, b) => a - b);',
+    contextAfter: ['}'],
+  },
+  {
+    id: 'bug_ts_spread_override',
+    language: 'TypeScript',
+    title: 'Default Property Overwrites Input',
+    hint: 'Place defaults before ...opts spread.',
+    contextBefore: ['export function buildConfig(opts: Config) {'],
+    buggyLine: '  return { ...opts, timeout: 3000 };',
+    fixedLine: 'return { timeout: 3000, ...opts };',
+    contextAfter: ['}'],
+  },
+  {
+    id: 'bug_css_calc',
+    language: 'CSS',
+    title: 'Broken Spaces Inside calc()',
+    hint: 'Add spaces around the - operator inside calc().',
+    contextBefore: ['.viewport-pane {'],
+    buggyLine: '  height: calc(100dvh-64px);',
+    fixedLine: 'height: calc(100dvh - 64px);',
+    contextAfter: ['}'],
+  },
+  {
+    id: 'bug_node_path',
+    language: 'TypeScript',
+    title: 'Unsafe String Concatenated Path',
+    hint: 'Use path.join(dir, file) instead of raw slash concat.',
+    contextBefore: ['export function resolveDoc(dir: string, file: string) {'],
+    buggyLine: '  return dir + "/" + file;',
+    fixedLine: 'return path.join(dir, file);',
+    contextAfter: ['}'],
+  },
+  {
+    id: 'bug_react_cleanup',
+    language: 'React JSX',
+    title: 'Leaked Window Event Listener',
+    hint: 'Remove listener cleanly in useEffect cleanup.',
+    contextBefore: ['useEffect(() => {', '  window.addEventListener("keydown", onKey);'],
+    buggyLine: '  return () => window.addEventListener("keydown", onKey);',
+    fixedLine: 'return () => window.removeEventListener("keydown", onKey);',
+    contextAfter: ['}, [onKey]);'],
+  },
+  {
+    id: 'bug_async_all',
+    language: 'TypeScript',
+    title: 'Missing Await on Promise.all',
+    hint: 'Await Promise.all so resolved arrays return.',
+    contextBefore: ['export async function loadBoth() {'],
+    buggyLine: '  const [a, b] = Promise.all([getA(), getB()]);',
+    fixedLine: 'const [a, b] = await Promise.all([getA(), getB()]);',
+    contextAfter: ['  return { a, b };', '}'],
+  },
+  {
+    id: 'bug_py_dict_get',
+    language: 'Python',
+    title: 'KeyError on Missing Config Key',
+    hint: 'Use .get("mode", "standard") for safe lookup.',
+    contextBefore: ['def read_mode(cfg: dict[str, str]) -> str:'],
+    buggyLine: '    return cfg["mode"]',
+    fixedLine: 'return cfg.get("mode", "standard")',
+    contextAfter: ['# Prevents runtime KeyError'],
+  },
+  {
+    id: 'bug_sql_limit',
+    language: 'SQL',
+    title: 'Missing ORDER BY Before LIMIT',
+    hint: 'Order by "createdAt" DESC before applying LIMIT 10.',
+    contextBefore: ['SELECT id, wpm FROM "PracticeSession"'],
+    buggyLine: 'LIMIT 10;',
+    fixedLine: 'ORDER BY "createdAt" DESC LIMIT 10;',
+    contextAfter: ['-- Deterministic recent slice'],
+  },
+  {
+    id: 'bug_regex_escape',
+    language: 'JavaScript',
+    title: 'Unanchored Dot Matching Any Char',
+    hint: 'Escape the dot before ts extension (\\.ts$).',
+    contextBefore: ['export const isTsFile = (name) =>'],
+    buggyLine: '  /\\.ts/.test(name);',
+    fixedLine: '/\\.ts$/.test(name);',
+    contextAfter: ['// Must match end of filename'],
+  },
+  {
+    id: 'bug_abort_fetch',
+    language: 'TypeScript',
+    title: 'Fetch Missing AbortSignal',
+    hint: 'Pass { signal: controller.signal } to fetch.',
+    contextBefore: ['const controller = new AbortController();'],
+    buggyLine: 'const res = await fetch("/api/profile");',
+    fixedLine: 'const res = await fetch("/api/profile", { signal: controller.signal });',
+    contextAfter: ['return res.json();'],
+  },
 ];
 
 interface CircuitSpark {
@@ -106,6 +248,7 @@ interface CircuitSpark {
 
 export default function BugHunterGame() {
   const [status, setStatus] = useState<'idle' | 'playing' | 'gameover'>('idle');
+  const [deck, setDeck] = useState<BugTicket[]>(BUG_TICKETS);
   const [timeLeft, setTimeLeft] = useState(75);
   const [ticketIndex, setTicketIndex] = useState(0);
   const [typedPatch, setTypedPatch] = useState('');
@@ -118,8 +261,10 @@ export default function BugHunterGame() {
 
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const startTimeRef = useRef<number>(0);
+  const savedRunRef = useRef(false);
   const playSound = useMechanicalSound(true);
-  const ticket = BUG_TICKETS[ticketIndex % BUG_TICKETS.length];
+  const ticket = deck[ticketIndex % deck.length];
 
   const fxRef = useRef({
     width: 900,
@@ -318,6 +463,9 @@ export default function BugHunterGame() {
   }, []);
 
   const startGame = () => {
+    setDeck(shuffleArray(BUG_TICKETS));
+    startTimeRef.current = Date.now();
+    savedRunRef.current = false;
     setTimeLeft(75);
     setTicketIndex(0);
     setTypedPatch('');
@@ -411,11 +559,29 @@ export default function BugHunterGame() {
   }, [status, playSound, spawnPatchSparks]);
 
   const accuracy = totalKeys > 0 ? Math.max(0, Math.round(((totalKeys - mistakes) / totalKeys) * 100)) : 100;
+  const elapsedMs = startTimeRef.current ? Math.max(1500, Date.now() - startTimeRef.current) : 75000;
+  const wpm = useMemo(() => {
+    if (totalKeys <= 0) return 0;
+    const correctChars = Math.max(0, totalKeys - mistakes);
+    return Math.round((correctChars / 5) / (elapsedMs / 60000));
+  }, [totalKeys, mistakes, elapsedMs]);
+
+  useEffect(() => {
+    if (status !== 'gameover' || savedRunRef.current || startTimeRef.current === 0) return;
+    savedRunRef.current = true;
+    recordGameSession({
+      gameId: 'bug-hunter',
+      wpm,
+      accuracy,
+      errors: mistakes,
+      durationMs: Math.max(1500, Date.now() - startTimeRef.current),
+    });
+  }, [status, wpm, accuracy, mistakes]);
 
   return (
     <div className="relative flex h-full w-full select-none flex-col overflow-hidden bg-[#02050b] font-sans text-slate-100">
       {/* Top HUD */}
-      <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-[#040812]/90 px-4 py-3 pr-36 sm:px-6 lg:pr-32">
+      <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-[#040812]/90 px-4 py-3 pr-36 sm:pl-6 sm:pr-44 lg:pr-32">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#00d4b8]/35 bg-[#00d4b8]/15 text-[#00d4b8]">
             <Bug className="h-5 w-5" />
@@ -563,10 +729,14 @@ export default function BugHunterGame() {
                   <h2 className="text-3xl font-black uppercase text-white sm:text-4xl">
                     SPRINT DEPLOYED
                   </h2>
-                  <div className="my-6 grid grid-cols-3 gap-3 text-center font-code">
+                  <div className="my-6 grid grid-cols-2 sm:grid-cols-4 gap-3 text-center font-code">
                     <div className="rounded-xl border border-white/10 bg-[#02050b] p-3">
                       <p className="text-[10px] uppercase text-slate-500">Bugs Fixed</p>
                       <p className="mt-1 text-xl font-bold text-[#00d4b8]">{bugsFixed}</p>
+                    </div>
+                    <div className="rounded-xl border border-white/10 bg-[#02050b] p-3">
+                      <p className="text-[10px] uppercase text-slate-500">WPM</p>
+                      <p className="mt-1 text-xl font-bold text-white">{wpm}</p>
                     </div>
                     <div className="rounded-xl border border-white/10 bg-[#02050b] p-3">
                       <p className="text-[10px] uppercase text-slate-500">Accuracy</p>

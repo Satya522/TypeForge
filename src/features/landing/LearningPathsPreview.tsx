@@ -177,7 +177,6 @@ export default function LearningPathsPreview() {
               <motion.div
                 key={path.title}
                 className="lp-track relative border-b border-white/[0.06] last:border-b-0 lg:border-b-0"
-                style={{ opacity: 0 }}
                 onMouseEnter={() => setActiveIndex(index)}
               >
                 <Link

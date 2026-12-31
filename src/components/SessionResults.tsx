@@ -19,6 +19,7 @@ interface SessionResultsProps {
   xp: number;
   xpEarned: number;
   onRestart: () => void;
+  onNext?: () => void;
 }
 
 declare global {
@@ -235,6 +236,7 @@ export default function SessionResults({
   xp,
   xpEarned,
   onRestart,
+  onNext,
 }: SessionResultsProps) {
   const levelInfo = getLevelFromXp(xp);
   const animatedXpEarned = useCountUp(xpEarned);
@@ -285,7 +287,7 @@ export default function SessionResults({
         .tf-report {
           --bg: #060a10;
           --primary: #dde3ed;
-          --muted: #556070;
+          --muted: #7e8ea5;
           --body: #9ba8bc;
           --line: #161e2a;
           --cyan: #00d9be;
@@ -298,9 +300,9 @@ export default function SessionResults({
         }
 
         .tf-label {
-          color: #3d4a5c;
+          color: #7c8ca3;
           font-family: "DM Mono", ui-monospace, SFMono-Regular, monospace;
-          font-size: 0.65rem;
+          font-size: 0.68rem;
           font-weight: 700;
           letter-spacing: 0.14em;
           line-height: 1;
@@ -313,7 +315,7 @@ export default function SessionResults({
 
         .tf-kicker {
           align-items: center;
-          color: #3d4a5c;
+          color: #7c8ca3;
           display: inline-flex;
           font-family: "DM Mono", ui-monospace, SFMono-Regular, monospace;
           font-size: 0.65rem;
@@ -501,6 +503,8 @@ export default function SessionResults({
         }
 
         .tf-progress-line {
+          background: rgba(255, 255, 255, 0.09);
+          border-radius: 999px;
           height: 4px;
           overflow: hidden;
           position: relative;
@@ -631,7 +635,7 @@ export default function SessionResults({
         }
       `}</style>
 
-      <div className="tf-report mx-auto flex h-full min-h-0 w-full max-w-[1090px] flex-col overflow-hidden px-5 py-5 sm:px-6">
+      <div className="tf-report mx-auto flex h-full min-h-0 w-full max-w-[1090px] flex-col overflow-y-auto px-5 py-5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden sm:px-6">
         <header className="tf-top flex shrink-0 items-start justify-between gap-8">
           <div className="min-w-0">
             <p className="tf-kicker">{mode} - {formatDuration(elapsedMs)}</p>
@@ -729,11 +733,11 @@ export default function SessionResults({
           </div>
 
           <div className="tf-actions">
-            <button className="tf-action-icon" onClick={onRestart} aria-label="Retry session">
+            <button className="tf-action-icon" onClick={onRestart} aria-label="Retry same prompt" title="Retry same prompt">
               <RotateCcw className="h-4 w-4" />
             </button>
-            <button className="tf-next inline-flex items-center gap-2" onClick={onRestart}>
-              <span className="relative z-10">Next</span>
+            <button className="tf-next inline-flex items-center gap-2" onClick={onNext ?? onRestart}>
+              <span className="relative z-10">{onNext ? 'Next Prompt' : 'Next'}</span>
               <ArrowRight className="relative z-10 h-4 w-4" />
             </button>
           </div>

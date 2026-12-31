@@ -3,6 +3,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Play, Timer, Trophy, Zap, Activity } from "lucide-react";
+import { buildUniqueQueue } from "@/lib/textPool";
+import { recordGameSession } from "@/lib/recordGameSession";
 
 const GAME_DURATION = 60;
 const COUNTDOWN_FROM = 3;
@@ -13,7 +15,13 @@ const WORD_POOL = [
   "pulse", "processor", "grid", "firewall", "bypass", "protocol", "bandwidth",
   "terminal", "encrypt", "vector", "orbital", "stellar", "nebula", "hologram",
   "nexus", "phantom", "void", "static", "glitch", "arcade", "retro", "flux",
-  "horizon", "engine", "core", "kinetic", "resonance", "synthetic"
+  "horizon", "engine", "core", "kinetic", "resonance", "synthetic", "telemetry",
+  "compiler", "shader", "plasma", "circuit", "buffer", "kernel", "socket",
+  "photon", "cascade", "prism", "cipher", "beacon", "signal", "runtime",
+  "stream", "vertex", "lattice", "binary", "codec", "router", "thread",
+  "cache", "cluster", "deploy", "async", "module", "schema", "tunnel",
+  "vortex", "dynamo", "astral", "spectrum", "chrono", "apex", "zenith",
+  "surge", "ion", "rift", "helix", "quasar", "pulsar", "catalyst"
 ];
 
 function getRandomWord(previous?: string) {
@@ -46,6 +54,10 @@ export default function NeonSprintGame() {
   const [wpm, setWpm] = useState(0);
   const [combo, setCombo] = useState(0);
   const [speedMultiplier, setSpeedMultiplier] = useState(1);
+  const [correctChars, setCorrectChars] = useState(0);
+  const [mistakes, setMistakes] = useState(0);
+  const wordQueueRef = useRef<string[]>([]);
+  const recordedRef = useRef(false);
 
   // Engine state for 3D Warp Rendering
   const engine = useRef({
@@ -137,11 +149,25 @@ export default function NeonSprintGame() {
   useEffect(() => {
     resizeCanvas();
     window.addEventListener("resize", resizeCanvas);
-    return () => window.removeEventListener("resize", resizeCanvas);
+    return () => {
+      window.removeEventListener("resize", resizeCanvas);
+      audioCtxRef.current?.close?.().catch(() => {});
+    };
   }, [resizeCanvas]);
 
+  const drawNextWord = useCallback(() => {
+    if (wordQueueRef.current.length === 0) {
+      wordQueueRef.current = buildUniqueQueue(WORD_POOL, WORD_POOL.length);
+    }
+    return wordQueueRef.current.shift() ?? WORD_POOL[0];
+  }, []);
+
   const resetGame = useCallback(() => {
+    wordQueueRef.current = buildUniqueQueue(WORD_POOL, WORD_POOL.length);
+    recordedRef.current = false;
     setWordsCompleted(0);
+    setCorrectChars(0);
+    setMistakes(0);
     setWpm(0);
     setCombo(0);
     setSpeedMultiplier(1);
@@ -165,7 +191,7 @@ export default function NeonSprintGame() {
         return () => clearTimeout(t);
       } else {
         playSound("launch");
-        setCurrentWord(getRandomWord());
+        setCurrentWord(drawNextWord());
         setTyped("");
         engine.current.startTime = Date.now();
         setStatus("playing");
@@ -196,6 +222,19 @@ export default function NeonSprintGame() {
     return () => clearInterval(focusTimer);
   }, [status]);
 
+  useEffect(() => {
+    if (status !== "gameover" || recordedRef.current) return;
+    recordedRef.current = true;
+    const acc = Math.round((correctChars / Math.max(1, correctChars + mistakes)) * 100);
+    recordGameSession({
+      gameId: "neon-sprint",
+      wpm,
+      accuracy: acc,
+      errors: mistakes,
+      durationMs: GAME_DURATION * 1000,
+    });
+  }, [status, correctChars, mistakes, wpm]);
+
   const handleInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (status !== "playing") return;
     const val = e.target.value.toLowerCase().trim();
@@ -203,6 +242,7 @@ export default function NeonSprintGame() {
     // Error handling
     if (!currentWord.startsWith(val)) {
       playSound("fail");
+      setMistakes((m) => m + 1);
       setCombo(0);
       setSpeedMultiplier(1);
       engine.current.targetVelocity = Math.max(5, engine.current.targetVelocity - 10);
@@ -211,8 +251,13 @@ export default function NeonSprintGame() {
       return;
     }
 
+    const nextCorrect = correctChars + (val.length > typed.length ? 1 : 0);
+    setCorrectChars(nextCorrect);
     setTyped(val);
     playSound("normal");
+
+    const elapsedMins = Math.max(1 / 30, (Date.now() - engine.current.startTime) / 60000);
+    setWpm(Math.round((nextCorrect / 5) / elapsedMins));
 
     // Word completed
     if (val === currentWord) {
@@ -222,11 +267,7 @@ export default function NeonSprintGame() {
       setWordsCompleted(nextWords);
       setCombo(nextCombo);
       setTyped("");
-      setCurrentWord(getRandomWord(currentWord));
-
-      // WPM calculation
-      const elapsedMins = (Date.now() - engine.current.startTime) / 60000;
-      setWpm(Math.round(nextWords / elapsedMins));
+      setCurrentWord(drawNextWord());
 
       // Speed boost
       const newMult = Math.min(5, 1 + nextCombo * 0.2);
@@ -376,7 +417,7 @@ export default function NeonSprintGame() {
       {status === "playing" && (
         <>
           {/* Top Info Bar */}
-          <div className="absolute top-14 sm:top-6 w-full max-w-5xl px-4 sm:px-8 flex justify-between items-start gap-2 z-20">
+          <div className="absolute top-14 sm:top-6 w-full max-w-5xl px-4 sm:pl-8 sm:pr-44 lg:pr-32 flex justify-between items-start gap-2 z-20">
             <div className="flex flex-col items-start bg-white/[0.03] border border-white/[0.05] shadow-2xl backdrop-blur-xl rounded-2xl px-6 py-4">
               <div className="flex items-center gap-2 mb-1">
                 <div className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />

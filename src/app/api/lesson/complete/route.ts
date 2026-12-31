@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { getClientIp } from '@/lib/request-security';
 import { LESSON_PASS_ACCURACY } from '@/lib/curriculum';
+import { evaluateAndGrantBaseAchievements } from '@/lib/achievements';
 
 const bodySchema = z.object({
   lessonId: z.string(),
@@ -112,12 +113,19 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    const unlockedAchievements = await evaluateAndGrantBaseAchievements(userId, {
+      wpm,
+      accuracy,
+      completedLesson: passed,
+    });
+
     return NextResponse.json({
       message: passed
         ? 'Lesson mastered!'
         : `Accuracy ${accuracy}% is below ${LESSON_PASS_ACCURACY}%. Retry to unlock the next lesson.`,
       passed,
       requiredAccuracy: LESSON_PASS_ACCURACY,
+      unlockedAchievements,
       stars: bestStars,
     });
   } catch (error) {

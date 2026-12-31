@@ -206,7 +206,7 @@ export function SkillRadarCard({
                           const iso = toISODateString(selectedYear, selectedMonthIndex, d);
                           const hasData = !!dailyStatsByDate[iso];
                           return (
-                            <button key={d} onClick={() => { setSelectedDay(d); setPicking(null); }}
+                            <button key={d} onClick={() => { setSelectedDay(d); setViewMode('daily'); setPicking(null); }}
                                     className={`relative flex flex-col items-center justify-center w-8 h-8 rounded-full text-xs font-bold border transition-all hover:scale-110 ${selectedDay === d ? "bg-cyan-500 border-cyan-400 text-black shadow-[0_0_15px_rgba(6,182,212,0.5)]" : "bg-transparent border-transparent text-white/80 hover:bg-white/10"} ${!hasData && selectedDay !== d ? "opacity-50 font-medium" : ""}`}>
                               {d}
                               {hasData && <div className={`absolute bottom-[2px] w-[3px] h-[3px] rounded-full ${selectedDay === d ? "bg-black" : "bg-cyan-400"}`} />}

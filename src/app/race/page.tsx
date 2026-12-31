@@ -6,8 +6,10 @@ import { Button } from '@/components/ui/button';
 import { getCommunitySocket } from '@/lib/socket';
 import { useTypingEngine } from '@/hooks/useTypingEngine';
 import TypingArea from '@/components/TypingArea';
+import { pickNextNonRepeating } from '@/lib/textPool';
+import { recordGameSession } from '@/lib/recordGameSession';
 import type { Socket } from 'socket.io-client';
-import { Bot, LogOut, Play, Trophy, Users } from 'lucide-react';
+import { Bot, Keyboard, LogOut, Play, Trophy, Users } from 'lucide-react';
 
 interface RacePlayer {
   id: string;
@@ -30,6 +32,19 @@ const GHOST_SENTENCES = [
   'The TypeForge engine measures every millisecond between finger strikes so clean consistency wins over frantic bursts.',
   'Great typists read two words ahead while maintaining neutral wrists and calm breathing across the sprint.',
   'Precision turns complex code and long prose into effortless muscle memory without constant backspacing.',
+  'Clean transitions across punctuation and camelCase identifiers separate deliberate pros from rushed keysmashers.',
+  'Sustained velocity comes from keeping fingers hovering close to home row and eliminating wasted wrist travel.',
+  'Every accurate stroke compounds momentum across long sprints while sloppy bursts trigger costly correction penalties.',
+  'Modern engineers navigate editors, terminals, and pull requests rapidly when typing becomes automatic instinct.',
+  'Focus on smooth cadence through the opening clause and let acceleration unfold naturally after five words.',
+  'Even spacing between left and right hand alternating strokes keeps mechanical rhythm crisp under race pressure.',
+  'Balanced ergonomics let you clear back-to-back multiplayer heats without forearm strain or finger stiffness.',
+  'Calm concentration keeps accuracy above ninety-seven percent even when rival pacers surge down the final stretch.',
+  'Clean posture transforms short practice sprints into measurable endurance across production codebases.',
+  'Consistent key release timing cuts double-taps and neighbor slips when pushing past eighty words per minute.',
+  'Treat every character with equal precision so top velocity arrives without trading away clean syntax.',
+  'Deliberate practice patterns rewire stubborn reach habits into reliable high-speed reflex pathways.',
+  'Steady breathing during a close race stabilizes tempo right when pressure mounts near ninety percent completion.',
 ];
 
 export default function RacePage() {
@@ -51,12 +66,19 @@ export default function RacePage() {
     typed,
     currentIndex,
     wpm,
+    rawWpm,
+    accuracy,
+    errors,
+    elapsedMs,
     progress: typingProgress,
     restart,
   } = useTypingEngine(sentence);
 
   const prevProgressRef = useRef({ progress: 0, wpm: 0 });
   const ghostIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const countdownIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const mobileInputRef = useRef<HTMLInputElement>(null);
+  const recordedRaceRef = useRef(false);
 
   useEffect(() => {
     const s = getCommunitySocket();
@@ -83,17 +105,26 @@ export default function RacePage() {
     s.on('race:updated', (race: RaceState) => setPlayers(race.players));
 
     s.on('race:countdown', ({ seconds }: { seconds: number }) => {
+      if (countdownIntervalRef.current) clearInterval(countdownIntervalRef.current);
       setLobbyState('countdown');
       setCountdown(seconds);
-      const timer = setInterval(() => {
+      countdownIntervalRef.current = setInterval(() => {
         setCountdown((c) => {
-          if (c <= 1) clearInterval(timer);
+          if (c <= 1 && countdownIntervalRef.current) {
+            clearInterval(countdownIntervalRef.current);
+            countdownIntervalRef.current = null;
+          }
           return c - 1;
         });
       }, 1000);
     });
 
     s.on('race:started', () => {
+      if (countdownIntervalRef.current) {
+        clearInterval(countdownIntervalRef.current);
+        countdownIntervalRef.current = null;
+      }
+      recordedRaceRef.current = false;
       setLobbyState('racing');
       restart();
     });
@@ -109,6 +140,7 @@ export default function RacePage() {
     s.on('error', (msg: string) => setErrorMsg(msg));
 
     return () => {
+      if (countdownIntervalRef.current) clearInterval(countdownIntervalRef.current);
       s.off('connect');
       s.off('connect_error');
       s.off('race:created');
@@ -121,7 +153,7 @@ export default function RacePage() {
     };
   }, [restart]);
 
-  // Ghost bot solo race simulation when offline
+  // Ghost bot solo race simulation
   useEffect(() => {
     if (!soloGhostMode || lobbyState !== 'racing') return;
 
@@ -174,6 +206,20 @@ export default function RacePage() {
   }, [soloGhostMode, lobbyState, typingFinished, players, wpm]);
 
   useEffect(() => {
+    if (lobbyState === 'finished' && !recordedRaceRef.current && elapsedMs >= 1000) {
+      recordedRaceRef.current = true;
+      recordGameSession({
+        gameId: 'race',
+        wpm,
+        rawWpm,
+        accuracy,
+        errors,
+        durationMs: elapsedMs,
+      });
+    }
+  }, [lobbyState, elapsedMs, wpm, rawWpm, accuracy, errors]);
+
+  useEffect(() => {
     if (soloGhostMode || lobbyState !== 'racing' || !socket) return;
 
     const interval = setInterval(() => {
@@ -198,6 +244,8 @@ export default function RacePage() {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Tab') return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const activeEl = document.activeElement;
+      if (activeEl === mobileInputRef.current) return;
       if (e.key.length === 1 || e.key === 'Backspace' || e.key === ' ') {
         e.preventDefault();
         handleKey(e.key);
@@ -212,7 +260,8 @@ export default function RacePage() {
     setErrorMsg('');
     setSoloGhostMode(true);
     setWinner(null);
-    const chosen = GHOST_SENTENCES[Math.floor(Math.random() * GHOST_SENTENCES.length)];
+    recordedRaceRef.current = false;
+    const chosen = pickNextNonRepeating(GHOST_SENTENCES, sentence);
     setSentence(chosen);
     setPlayers([
       { id: 'you', name: 'You', color: '#4f8dfd', wpm: 0, progress: 0, finished: false },
@@ -263,6 +312,27 @@ export default function RacePage() {
       style={{ fontFamily: "'Google Sans', system-ui, sans-serif" }}
       className="flex min-h-screen flex-col bg-[#02050b] text-slate-100"
     >
+      <input
+        ref={mobileInputRef}
+        aria-label="Touch keyboard input for race"
+        value=""
+        onChange={(e) => {
+          const val = e.target.value;
+          if (!val) return;
+          handleKey(val[val.length - 1]);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Backspace') {
+            e.preventDefault();
+            handleKey('Backspace');
+          }
+        }}
+        className="pointer-events-none fixed left-0 top-0 -z-50 h-px w-px opacity-0"
+        autoCapitalize="off"
+        autoCorrect="off"
+        spellCheck={false}
+      />
+
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 pb-16 pt-28 sm:px-6">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-white/[0.08] pb-5">
           <div>
@@ -274,10 +344,18 @@ export default function RacePage() {
             </h1>
           </div>
           {lobbyState !== 'menu' && (
-            <Button variant="secondary" onClick={exitToMenu}>
-              <LogOut className="mr-2 h-4 w-4" />
-              Exit Lobby
-            </Button>
+            <div className="flex items-center gap-2">
+              {lobbyState === 'racing' && (
+                <Button variant="secondary" className="lg:hidden" onClick={() => mobileInputRef.current?.focus()}>
+                  <Keyboard className="mr-2 h-4 w-4" />
+                  Keyboard
+                </Button>
+              )}
+              <Button variant="secondary" onClick={exitToMenu}>
+                <LogOut className="mr-2 h-4 w-4" />
+                Exit Lobby
+              </Button>
+            </div>
           )}
         </div>
 
@@ -302,7 +380,7 @@ export default function RacePage() {
                 </div>
                 <h2 className="text-xl font-bold text-white">Solo vs Ghost Bots</h2>
                 <p className="mt-2 text-sm text-slate-400">
-                  Race against calibrated 58, 74, and 92 WPM AI pacers with zero waiting.
+                  Race against calibrated 58, 74, and 92 WPM AI pacers with non-repeating prompts.
                 </p>
               </div>
               <Button onClick={startGhostRace} className="mt-6 w-full">
@@ -401,7 +479,12 @@ export default function RacePage() {
             </div>
 
             {lobbyState === 'racing' ? (
-              <div className="rounded-2xl border border-white/[0.1] bg-[#060b16] p-6 shadow-2xl">
+              <div
+                onClick={() => {
+                  if (window.innerWidth < 1024) mobileInputRef.current?.focus();
+                }}
+                className="rounded-2xl border border-white/[0.1] bg-[#060b16] p-6 shadow-2xl"
+              >
                 <TypingArea
                   text={sentence}
                   typed={typed}
@@ -415,7 +498,7 @@ export default function RacePage() {
                 <h2 className="text-3xl font-bold text-white">Race Finished!</h2>
                 {winner && (
                   <p className="text-lg text-slate-300">
-                    Leader: <span style={{ color: winner.color }} className="font-bold">{winner.name}</span> ({winner.wpm} WPM)
+                    Leader: <span style={{ color: winner.color }} className="font-bold">{winner.name}</span> ({winner.wpm} WPM · {accuracy}% acc)
                   </p>
                 )}
                 <div className="flex flex-wrap justify-center gap-3">

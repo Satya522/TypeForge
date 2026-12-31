@@ -486,6 +486,7 @@ export default function ChallengeEngine({ mode, isGlobalManaged, isActive = true
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (status === 'failed' || status === 'mastered' || status === 'finished') return;
     if (mode === 'phantom_reflex' && !phantomReady) return;
+    if (mode === 'infinite_recall' && !isMemoryHidden) return;
     
     const val = e.target.value;
     if (status === 'idle' && val.length > 0) {
@@ -848,7 +849,7 @@ export default function ChallengeEngine({ mode, isGlobalManaged, isActive = true
 
       {/* ═══ CLICK TO INITIALIZE OVERLAY ═══ */}
       <AnimatePresence>
-        {!isFocused && status === 'idle' && !(mode === 'phantom_reflex' && !phantomReady) && (
+        {!isFocused && status === 'idle' && (
           <motion.div 
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}

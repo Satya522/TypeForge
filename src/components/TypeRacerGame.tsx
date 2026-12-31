@@ -5,13 +5,26 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Zap, Flag, Ghost, ShieldAlert, CarFront, Trophy, Timer, Crosshair, Skull } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useMechanicalSound } from "@/hooks/useMechanicalSound";
+import { pickNextNonRepeating } from "@/lib/textPool";
+import { recordGameSession } from "@/lib/recordGameSession";
 
 const RACE_TEXTS = [
   "The quick brown fox jumps over the lazy dog in an incredible display of pure agility and speed.",
   "In the world of cyberpunk, neon-drenched streets reflect the constant hum of data flowing through the net.",
   "Racing against time is not just a test of speed, but a profound measure of unwavering focus and absolute precision.",
   "Deep in the mainframe, rogue processes fight for survival against security protocols that show no mercy.",
-  "A true keyboard warrior knows that every keystroke represents an extension of their own physical being."
+  "A true keyboard warrior knows that every keystroke represents an extension of their own physical being.",
+  "Sustained cadence beats erratic bursts whenever clean finger placement carries your pace through cornering turns.",
+  "Compilers reward crisp syntax while calm breathing stops small hesitation spikes before they slow your finish.",
+  "Track every syllable smoothly across the viewport and keep wrists floating cleanly above the aluminum frame.",
+  "High-velocity typists scan two full words ahead so punctuation lands right on the downbeat without braking.",
+  "Zero wasted motion between home row anchors separates reliable podium finishers from stressed sprint challengers.",
+  "Edge routers switch telemetry packets inside microseconds while skilled engineers verify logs without dropping tempo.",
+  "Precision turns dense documentation, nested generics, and shell commands into effortless subconscious muscle reflex.",
+  "Balanced rhythm across left and right fingers sustains ninety words per minute deep into marathon heats.",
+  "Every missed symbol steals precious momentum; lock down clean accuracy first and velocity follows automatically.",
+  "Through glowing neon tunnels and rain-slicked grids, pure discipline decides who crosses the finish banner first.",
+  "Hold steady form past the halfway marker where tired hands usually slip on double letters and shifts."
 ];
 
 export default function TypeRacerGame() {
@@ -21,29 +34,34 @@ export default function TypeRacerGame() {
   const [targetText, setTargetText] = useState("");
   const [typedText, setTypedText] = useState("");
   const [startTime, setStartTime] = useState<number | null>(null);
-  const [endTime, setEndTime] = useState<number | null>(null);
   const [elapsed, setElapsed] = useState(0);
+  const [mistakes, setMistakes] = useState(0);
+  const [totalKeystrokes, setTotalKeystrokes] = useState(0);
 
   const [playerWpm, setPlayerWpm] = useState(0);
-  const [botWpm] = useState(() => 60 + Math.floor(Math.random() * 40)); // Random bot 60-100 WPM
-  const [botProgress, setBotProgress] = useState(0); // 0 to 100 percentage
-  const [playerProgress, setPlayerProgress] = useState(0); // 0 to 100 percentage
+  const [botWpm, setBotWpm] = useState(() => 64 + Math.floor(Math.random() * 32));
+  const [botProgress, setBotProgress] = useState(0);
+  const [playerProgress, setPlayerProgress] = useState(0);
 
   const [winner, setWinner] = useState<"player" | "bot" | null>(null);
 
   const inputRef = useRef<HTMLInputElement>(null);
+  const savedRaceRef = useRef(false);
   const playSound = useMechanicalSound(true);
 
   const initGame = () => {
-    setTargetText(RACE_TEXTS[Math.floor(Math.random() * RACE_TEXTS.length)]);
+    setTargetText((prev) => pickNextNonRepeating(RACE_TEXTS, prev));
     setTypedText("");
     setStartTime(null);
-    setEndTime(null);
     setElapsed(0);
+    setMistakes(0);
+    setTotalKeystrokes(0);
     setPlayerWpm(0);
+    setBotWpm(64 + Math.floor(Math.random() * 34));
     setBotProgress(0);
     setPlayerProgress(0);
     setWinner(null);
+    savedRaceRef.current = false;
     setStatus("countdown");
     setCountdown(3);
   };
@@ -93,6 +111,21 @@ export default function TypeRacerGame() {
     }
   }, [status, startTime, botWpm, targetText.length, winner, playSound]);
 
+  // Persist finished race telemetry
+  useEffect(() => {
+    if (status !== "finished" || savedRaceRef.current || !startTime) return;
+    savedRaceRef.current = true;
+    const durationMs = Math.max(1500, Math.round(elapsed * 1000));
+    const acc = totalKeystrokes > 0 ? Math.max(0, Math.round(((totalKeystrokes - mistakes) / totalKeystrokes) * 100)) : 100;
+    recordGameSession({
+      gameId: "type-racer",
+      wpm: playerWpm,
+      accuracy: acc,
+      errors: mistakes,
+      durationMs,
+    });
+  }, [status, startTime, elapsed, totalKeystrokes, mistakes, playerWpm]);
+
   // Maintain Focus
   useEffect(() => {
     if (status === "racing") {
@@ -116,37 +149,33 @@ export default function TypeRacerGame() {
     const typedChar = val[val.length - 1];
 
     if (val.length > typedText.length) {
+      setTotalKeystrokes((k) => k + 1);
       if (typedChar !== expectedChar) {
+        setMistakes((m) => m + 1);
         playSound('error');
-        // Flash input background red slightly?
-        return; // Reject bad input
+        return;
       } else {
         playSound('normal');
       }
     } else {
-       // Backspacing
-       playSound('normal');
+      playSound('normal');
     }
 
     setTypedText(val);
 
-    // Calculate progression
     const currentProg = (val.length / targetText.length) * 100;
     setPlayerProgress(currentProg);
 
-    // Update WPM
     if (startTime) {
-      const timeElapsedMinutes = (Date.now() - startTime) / 1000 / 60;
-      const currentWpm = Math.round((val.length / 5) / (timeElapsedMinutes || 1)); // prevent Infinity
-      setPlayerWpm(Math.max(0, currentWpm));
+      const elapsedSec = Math.max(2, (Date.now() - startTime) / 1000);
+      const currentWpm = Math.round((val.length / 5) / (elapsedSec / 60));
+      setPlayerWpm(Math.max(0, Math.min(350, currentWpm)));
     }
 
-    // Win condition
     if (val === targetText && !winner) {
       setWinner("player");
-      setEndTime(Date.now());
       setStatus("finished");
-      playSound("space"); // victory sound
+      playSound("space");
     }
   };
 
@@ -371,16 +400,18 @@ export default function TypeRacerGame() {
                     {winner === 'player' ? 'RACE WON!' : 'DEFEATED'}
                   </h2>
                   
-                  <div className="flex gap-6 justify-center mb-10 w-full max-w-lg">
-                    <div className="flex-1 bg-[#02040a]/80 border border-blue-500/30 px-6 py-6 rounded-2xl flex flex-col items-center">
+                  <div className="flex gap-4 sm:gap-6 justify-center mb-10 w-full max-w-lg">
+                    <div className="flex-1 bg-[#02040a]/80 border border-blue-500/30 px-4 py-6 rounded-2xl flex flex-col items-center">
                       <div className="text-blue-400/60 text-[10px] font-black tracking-widest uppercase mb-2">Final Velocity</div>
-                      <div className="text-5xl font-black text-blue-400 drop-shadow-[0_0_15px_rgba(59,130,246,0.6)] tabular-nums">{playerWpm}</div>
-                      <div className="text-blue-400/60 text-xs font-bold mt-1">WPM</div>
+                      <div className="text-4xl sm:text-5xl font-black text-blue-400 drop-shadow-[0_0_15px_rgba(59,130,246,0.6)] tabular-nums">{playerWpm}</div>
+                      <div className="text-blue-400/60 text-xs font-bold mt-1">WPM (Bot {botWpm})</div>
                     </div>
-                    <div className="flex-1 bg-[#02040a]/80 border border-teal-500/30 px-6 py-6 rounded-2xl flex flex-col items-center">
-                      <div className="text-teal-400/60 text-[10px] font-black tracking-widest uppercase mb-2">Race Time</div>
-                      <div className="text-5xl font-black text-teal-400 drop-shadow-[0_0_15px_rgba(45,212,191,0.6)] tabular-nums">{elapsed.toFixed(1)}</div>
-                      <div className="text-teal-400/60 text-xs font-bold mt-1">SEC</div>
+                    <div className="flex-1 bg-[#02040a]/80 border border-teal-500/30 px-4 py-6 rounded-2xl flex flex-col items-center">
+                      <div className="text-teal-400/60 text-[10px] font-black tracking-widest uppercase mb-2">Accuracy / Time</div>
+                      <div className="text-4xl sm:text-5xl font-black text-teal-400 drop-shadow-[0_0_15px_rgba(45,212,191,0.6)] tabular-nums">
+                        {totalKeystrokes > 0 ? Math.max(0, Math.round(((totalKeystrokes - mistakes) / totalKeystrokes) * 100)) : 100}%
+                      </div>
+                      <div className="text-teal-400/60 text-xs font-bold mt-1">{elapsed.toFixed(1)}s</div>
                     </div>
                   </div>
 

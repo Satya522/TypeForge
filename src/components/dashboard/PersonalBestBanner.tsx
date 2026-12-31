@@ -57,10 +57,10 @@ export function PersonalBestBanner({
           <div className="flex items-center gap-4">
             <Trophy className="h-[18px] w-[18px] text-[#00ff88]" />
             <div>
-              <p className="text-sm font-medium text-[#6b8a76]">
+              <p className="text-sm font-medium text-[#b5d6c3]">
                 🎯 New Personal Best — <span className="font-mono font-bold text-[#00ff88]">{pbWpm} WPM</span>!
               </p>
-              <p className="text-xs text-[#2d4035]">Achieved {pbDate} · Keep pushing</p>
+              <p className="text-xs text-[#8cb39c]">Achieved {pbDate} · Keep pushing</p>
             </div>
           </div>
 
@@ -74,7 +74,7 @@ export function PersonalBestBanner({
             <button
               onClick={() => setVisible(false)}
               aria-label="Dismiss personal best notification"
-              className="z-10 text-[#2d4035] transition-colors hover:text-[#6b8a76]"
+              className="z-10 text-[#8cb39c] transition-colors hover:text-white"
             >
               <X className="h-5 w-5" />
             </button>

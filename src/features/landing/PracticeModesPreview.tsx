@@ -253,7 +253,6 @@ export default function PracticeModesPreview() {
                 <div
                   key={mode.title}
                   className="pm-row"
-                  style={{ opacity: 0 }}
                   onMouseEnter={() => setActiveIndex(index)}
                 >
                   <Link

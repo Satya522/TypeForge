@@ -1,29 +1,26 @@
-
 import Footer from '@/components/Footer';
 import AIPracticeClient from '@/components/AIPracticeClient';
 
 export const metadata = {
   title: 'AI Practice',
-  description: 'Generate custom practice passages tailored to your interests using AI.',
+  description: 'Generate fresh practice passages tailored to your interests.',
 };
 
-/**
- * AI practice page
- *
- * Allows users to select an interest category and generate a random passage
- * to practise typing. The server uses a simple lookup to return sample
- * passages. This page renders the AIPracticeClient which manages the
- * generation and practice logic on the client.
- */
 export default function AIPracticePage() {
   return (
-    <div className="min-h-screen bg-[#02050b] flex flex-col font-sans">
-      <main className="pt-24 pb-12 px-6 mx-auto max-w-4xl space-y-6 flex-1">
-        <h1 className="text-3xl font-bold text-gray-100">AI Generated Practice</h1>
-        <p className="text-gray-300">
-          Choose an interest and let our AI generate fresh content for you to type.
-          Practise with passages from science fiction, finance, cooking, and more.
-        </p>
+    <div className="flex min-h-screen flex-col bg-[#02050b] font-sans text-slate-100">
+      <main className="mx-auto w-full max-w-4xl flex-1 space-y-6 px-4 pb-16 pt-28 sm:px-6">
+        <div>
+          <p className="font-code text-xs uppercase tracking-[0.2em] text-[#4f8dfd]">
+            Topic Passage Generator
+          </p>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+            AI Generated Practice
+          </h1>
+          <p className="mt-2 text-sm text-slate-400">
+            Pick a category and drill non-repeating generated passages across sci-fi, finance, culinary craft, technology, and fantasy.
+          </p>
+        </div>
         <AIPracticeClient />
       </main>
       <Footer />

@@ -89,7 +89,7 @@ export function useTypingEngine(targetText: string, timeLimitMs?: number) {
 
   useEffect(() => {
     setTimeLeft(timeLimitMs ? Math.ceil(timeLimitMs / 1000) : null);
-  }, [timeLimitMs, targetText]);
+  }, [timeLimitMs]);
 
   const getTelemetrySnapshot = useCallback(() => {
     const lastEventElapsed = eventsRef.current[eventsRef.current.length - 1]?.elapsedMs ?? 0;
@@ -169,12 +169,13 @@ export function useTypingEngine(targetText: string, timeLimitMs?: number) {
         return;
       }
 
-      if (key.length !== 1) return;
+      const normalizedKey = key === 'Enter' ? '\n' : key;
+      if (normalizedKey.length !== 1) return;
 
       const expectedChar = targetText[currentIndexRef.current] ?? null;
-      const correct = expectedChar === key;
+      const correct = expectedChar === normalizedKey;
 
-      typedRef.current = `${typedRef.current}${key}`;
+      typedRef.current = `${typedRef.current}${normalizedKey}`;
       typedCharsRef.current += 1;
       currentIndexRef.current += 1;
 
@@ -201,7 +202,7 @@ export function useTypingEngine(targetText: string, timeLimitMs?: number) {
         elapsedMs: telemetryElapsed,
         expectedKey: normalizeTelemetryKey(expectedChar),
         index: currentIndexRef.current,
-        key: normalizeTelemetryKey(key) ?? key.toLowerCase(),
+        key: normalizeTelemetryKey(normalizedKey) ?? normalizedKey.toLowerCase(),
         pauseMs,
         rawWpm: computeRawWpm(typedCharsRef.current, telemetryElapsed),
         totalErrors: errorsRef.current,
@@ -242,6 +243,12 @@ export function useTypingEngine(targetText: string, timeLimitMs?: number) {
     setTimeLeft(timeLimitMs ? Math.ceil(timeLimitMs / 1000) : null);
   }, [timeLimitMs]);
 
+  const finishNow = useCallback(() => {
+    if (!startedRef.current || finishedRef.current) return;
+    finishedRef.current = true;
+    setFinished(true);
+  }, []);
+
   return {
     started,
     finished,
@@ -258,6 +265,7 @@ export function useTypingEngine(targetText: string, timeLimitMs?: number) {
     timeLeft,
     handleKey,
     restart,
+    finishNow,
     elapsedMs: effectiveElapsed,
     getTelemetrySnapshot,
   };

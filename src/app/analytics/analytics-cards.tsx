@@ -293,7 +293,7 @@ export function PerformanceChart({ data }: { data: GrowthPoint[] }) {
       <GlowCard className="p-6 h-full flex flex-col">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-zinc-600">Performance Observatory</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-zinc-400">Performance Observatory</p>
             <h2 className="mt-1 text-xl font-bold text-white">Velocity · Precision · Focus</h2>
             <p className="mt-1 text-sm text-zinc-500">Typing speed, accuracy, and focus over time.</p>
           </div>
@@ -375,10 +375,12 @@ export function SessionIntelligence({ sessionExtremes, pressure }: { sessionExtr
   const recoveryMatch = String(pressure.recoveryWindow).match(/^([+-]?\d+(?:\.\d+)?\s*[a-z%]*)\s*(.*)$/i);
   const recoveryValue = recoveryMatch?.[1]?.replace(/\s+/g, "") || pressure.recoveryWindow;
   const recoveryDetail = recoveryMatch?.[2] || "stabilization";
+  const speedMargin = Math.max(0, Math.round(sessionExtremes.personalBestWpm - sessionExtremes.averageWpm));
+  const stabilityValue = Math.round(sessionExtremes.averageAccuracy || pressure.score);
   const cards = [
-    { icon: Zap, title: "Peak Velocity", value: Math.round(sessionExtremes.personalBestWpm), unit: "WPM", detail: "", subtitle: "Personal best", color: "#A855F7", trend: "+12%", info: "Peak Velocity: your fastest clean speed ceiling so far." },
-    { icon: Target, title: "Accuracy Drift", value: "-2.1", unit: "%", detail: "", subtitle: "After 20min", color: "#22C55E", trend: "Stable", info: "Accuracy Drift: how much precision changes as the session gets longer." },
-    { icon: Clock, title: "Recovery", value: recoveryValue, unit: "", detail: recoveryDetail, subtitle: "Post-error", color: "#FBBF24", trend: "Fast", info: "Recovery: error ke baad pace kitni jaldi normal hota hai." },
+    { icon: Zap, title: "Peak Velocity", value: Math.round(sessionExtremes.personalBestWpm), unit: "WPM", detail: "", subtitle: "Personal best", color: "#A855F7", trend: speedMargin > 0 ? `+${speedMargin} vs avg` : "Baseline", info: "Peak Velocity: your fastest clean speed ceiling recorded so far." },
+    { icon: Target, title: "Accuracy Stability", value: stabilityValue, unit: "%", detail: "", subtitle: "Session average", color: "#22C55E", trend: pressure.state || "Steady", info: "Accuracy Stability: your average clean keystroke precision across recent sessions." },
+    { icon: Clock, title: "Recovery", value: recoveryValue, unit: "", detail: recoveryDetail, subtitle: "Post-error", color: "#FBBF24", trend: pressure.score >= 85 ? "Fast" : "Measured", info: "Recovery: how quickly your typing cadence stabilizes after making a mistake." },
   ];
 
   return (
@@ -392,25 +394,25 @@ export function SessionIntelligence({ sessionExtremes, pressure }: { sessionExtr
               </div>
               <div className="flex items-center gap-2">
                 <div className="group/info relative">
-                  <button type="button" className="grid h-7 w-7 place-items-center rounded-full border border-white/[0.08] bg-white/[0.035] text-zinc-500 transition hover:text-white" aria-label={`${card.title} info`}>
+                  <button type="button" className="grid h-7 w-7 place-items-center rounded-full border border-white/[0.08] bg-white/[0.035] text-zinc-400 transition hover:text-white" aria-label={`${card.title} info`}>
                     <Info className="h-3.5 w-3.5" />
                   </button>
                   <div className="pointer-events-none absolute right-0 top-8 z-30 w-52 rounded-2xl border border-white/10 bg-[#111315]/95 p-3 text-xs font-medium leading-relaxed text-zinc-300 opacity-0 shadow-2xl backdrop-blur-xl transition group-hover/info:opacity-100">
                     {card.info}
                   </div>
                 </div>
-                <span className="rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-600">Live</span>
+                <span className="rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-400">Live</span>
               </div>
             </div>
-            <p className="text-sm font-medium text-zinc-500">{card.title}</p>
+            <p className="text-sm font-medium text-zinc-400">{card.title}</p>
             <div className="mt-2 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
               <span className="font-mono text-3xl font-black leading-none text-white">
                 <AnimatedCounter value={card.value} />
               </span>
-              {card.unit && <span className="text-sm font-medium text-zinc-600">{card.unit}</span>}
+              {card.unit && <span className="text-sm font-medium text-zinc-400">{card.unit}</span>}
               {card.detail && <span className="text-sm font-semibold text-zinc-400">{card.detail}</span>}
             </div>
-            <div className="mt-3 flex items-center gap-2"><span className="text-xs font-bold" style={{ color: card.color }}>{card.trend}</span><span className="text-xs text-zinc-600">· {card.subtitle}</span></div>
+            <div className="mt-3 flex items-center gap-2"><span className="text-xs font-bold" style={{ color: card.color }}>{card.trend}</span><span className="text-xs text-zinc-400">· {card.subtitle}</span></div>
           </GlowCard>
         </motion.div>
       ))}
@@ -733,14 +735,14 @@ export function KeyboardVisualizer({ telemetryMode, heatmapData = {} }: { teleme
       <GlowCard className="p-6 h-full flex flex-col justify-center">
         <div className="mb-5 flex items-center justify-between gap-4">
           <div>
-            <p className="text-[11px] font-black uppercase tracking-[0.22em] text-zinc-600">Keyboard Analysis</p>
+            <p className="text-[11px] font-black uppercase tracking-[0.22em] text-zinc-400">Keyboard Analysis</p>
             <h2 className="mt-1 text-xl font-black tracking-[-0.03em] text-white">Keyboard Heatmap</h2>
           </div>
           <div className="flex items-center gap-2">
-            <button onClick={() => setShowHeatmap(!showHeatmap)} className={cn("rounded-full px-3 py-1.5 text-[11px] font-black transition", showHeatmap ? "border border-cyan-300/20 bg-cyan-300/10 text-cyan-100" : "text-zinc-500 border border-white/[0.08]")}>
+            <button onClick={() => setShowHeatmap(!showHeatmap)} className={cn("rounded-full px-3 py-1.5 text-[11px] font-black transition", showHeatmap ? "border border-cyan-300/20 bg-cyan-300/10 text-cyan-100" : "text-zinc-400 border border-white/[0.08]")}>
               Heatmap
             </button>
-            <span className="rounded-full border border-white/[0.08] bg-white/[0.025] px-3 py-1.5 text-[11px] font-black text-zinc-500">
+            <span className="rounded-full border border-white/[0.08] bg-white/[0.025] px-3 py-1.5 text-[11px] font-black text-zinc-400">
               {hasLiveHeatmap || telemetryMode === "live" ? "Live" : "Preview"}
             </span>
           </div>
@@ -748,7 +750,7 @@ export function KeyboardVisualizer({ telemetryMode, heatmapData = {} }: { teleme
 
         {topProblemKeys.length > 0 && (
           <div className="mb-4 flex flex-wrap items-center gap-2">
-            <span className="mr-1 text-[10px] font-black uppercase tracking-[0.18em] text-zinc-600">Top Problem Keys</span>
+            <span className="mr-1 text-[10px] font-black uppercase tracking-[0.18em] text-zinc-400">Top Problem Keys</span>
             {topProblemKeys.map(([key, count]) => {
               const level = getHeatLevel(count, maxMistakes);
               const tone = keyTone[level];
@@ -767,8 +769,8 @@ export function KeyboardVisualizer({ telemetryMode, heatmapData = {} }: { teleme
           </div>
         )}
 
-        <div className="rounded-[1.75rem] border border-[#22252c] bg-[#090a0d] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.035)]">
-          <div className="space-y-1.5">
+        <div className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-[1.75rem] border border-[#22252c] bg-[#090a0d] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.035)]">
+          <div className="min-w-[540px] space-y-1.5">
           {enrichedRows.map((row) => (
             <div key={row.row} className="flex justify-center gap-1.5">
               {row.keys.map((key: any) => {
@@ -807,7 +809,7 @@ export function AICoachPanel({ insights }: { insights: CoachInsight[] }) {
       <GlowCard className="p-6 h-full">
         <div className="flex items-center gap-3 mb-6">
           <div className="grid h-10 w-10 place-items-center rounded-xl bg-violet-500/10"><Sparkles className="h-5 w-5 text-violet-400" /></div>
-          <div><p className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-400">AI Coach</p><p className="text-xs text-zinc-600">Personalized insights</p></div>
+          <div><p className="text-[11px] font-bold uppercase tracking-[0.18em] text-violet-400">AI Coach</p><p className="text-xs text-zinc-400">Personalized insights</p></div>
         </div>
         <div className="space-y-3">
           {insights.slice(0, 3).map((insight, i) => {
@@ -829,7 +831,7 @@ export function AICoachPanel({ insights }: { insights: CoachInsight[] }) {
                     </div>
                     <p className="mt-1 text-xs text-zinc-500 leading-relaxed">{insight.body}</p>
                     <div className="mt-2 flex items-center justify-between">
-                      <span className="text-[10px] font-bold text-zinc-600">Recommendation</span>
+                      <span className="text-[10px] font-bold text-zinc-400">Recommendation</span>
                       <a href="/practice" className="flex items-center gap-1 rounded-lg border border-white/[0.08] px-2.5 py-1 text-[10px] font-bold text-zinc-400 transition hover:bg-white/[0.05] hover:text-white">{actionLabel} <ChevronRight className="h-3 w-3" /></a>
                     </div>
                   </div>
@@ -844,8 +846,8 @@ export function AICoachPanel({ insights }: { insights: CoachInsight[] }) {
             <p className="mt-1 max-w-2xl text-sm font-medium text-zinc-500">Let the AI coach design a 7-day routine from your speed, weak keys, focus and load.</p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
-            <motion.a href="/practice" whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} className="flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-black text-black transition hover:bg-zinc-200"><Play className="h-4 w-4" /> Generate Practice Plan</motion.a>
-            <motion.a href="/practice" whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} className="flex items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.035] px-4 py-3 text-sm font-black text-zinc-300 transition hover:bg-white/[0.06] hover:text-white">Preview drills</motion.a>
+            <motion.a href="/practice/weak-keys" whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} className="flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-black text-black transition hover:bg-zinc-200"><Play className="h-4 w-4" /> Generate Practice Plan</motion.a>
+            <motion.a href="/practice/words" whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} className="flex items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.035] px-4 py-3 text-sm font-black text-zinc-300 transition hover:bg-white/[0.06] hover:text-white">Preview drills</motion.a>
           </div>
         </div>
       </GlowCard>
@@ -872,7 +874,7 @@ export function SessionTable({ sessions }: { sessions: PracticeSessionDatum[] })
     <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.8 }}>
       <GlowCard className="p-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-          <div><p className="text-[11px] font-bold uppercase tracking-[0.18em] text-zinc-600">Session History</p><h2 className="mt-1 text-xl font-bold text-white">Recent Practice Sessions</h2></div>
+          <div><p className="text-[11px] font-bold uppercase tracking-[0.18em] text-zinc-400">Session History</p><h2 className="mt-1 text-xl font-bold text-white">Recent Practice Sessions</h2></div>
           <div className="flex items-center gap-2">
             <label className="flex items-center gap-2 rounded-lg border border-white/[0.08] px-3 py-2 text-xs font-bold text-zinc-400 transition hover:bg-white/[0.05]">
               <Filter className="h-3.5 w-3.5" />
@@ -889,7 +891,7 @@ export function SessionTable({ sessions }: { sessions: PracticeSessionDatum[] })
                 ))}
               </select>
             </label>
-            <button className="flex items-center gap-2 rounded-lg border border-white/[0.08] px-3 py-2 text-xs font-bold text-zinc-400 transition hover:bg-white/[0.05]"><Download className="h-3.5 w-3.5" />Export</button>
+            <a href="/api/analytics/export?format=csv" download className="flex items-center gap-2 rounded-lg border border-white/[0.08] px-3 py-2 text-xs font-bold text-zinc-300 transition hover:bg-white/[0.05] hover:text-white"><Download className="h-3.5 w-3.5" />Export</a>
           </div>
         </div>
         <div className="overflow-x-auto overflow-y-hidden rounded-xl border border-white/[0.06]">
@@ -897,21 +899,21 @@ export function SessionTable({ sessions }: { sessions: PracticeSessionDatum[] })
             <thead>
               <tr className="border-b border-white/[0.06] bg-white/[0.02]">
                 {headers.map((h) => (
-                  <th key={h.key} onClick={() => handleSort(h.key)} className="cursor-pointer px-4 py-3 text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-600 transition hover:text-zinc-400 whitespace-nowrap">
-                    <span className="flex items-center gap-1">{h.label}{sortField === h.key && <motion.span animate={{ rotate: sortDir === "asc" ? 0 : 180 }} className="text-zinc-500">↑</motion.span>}</span>
+                  <th key={h.key} onClick={() => handleSort(h.key)} className="cursor-pointer px-4 py-3 text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-400 transition hover:text-zinc-200 whitespace-nowrap">
+                    <span className="flex items-center gap-1">{h.label}{sortField === h.key && <motion.span animate={{ rotate: sortDir === "asc" ? 0 : 180 }} className="text-zinc-400">↑</motion.span>}</span>
                   </th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {sorted.map((session, i) => (
-                <motion.tr key={session.id} initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.05 }} className="border-t border-white/[0.04] text-zinc-400 transition hover:bg-white/[0.03]">
+                <motion.tr key={session.id} initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.05 }} className="border-t border-white/[0.04] text-zinc-300 transition hover:bg-white/[0.03]">
                   <td className="px-4 py-4 min-w-[120px]"><div><p className="text-sm font-medium text-white">{new Date(session.sessionDate).toLocaleDateString()}</p></div></td>
                   <td className="px-4 py-4 min-w-[100px]"><span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-[11px] font-bold uppercase"><div className={cn("h-1.5 w-1.5 rounded-full", session.type === "Race" ? "bg-violet-400" : session.type === "Test" ? "bg-amber-400" : "bg-emerald-400")} />{session.type || "Practice"}</span></td>
                   <td className="px-4 py-4 font-mono text-sm font-bold text-white">{Math.round(session.wpm)}</td>
                   <td className="px-4 py-4 min-w-[100px]"><span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-1 font-mono text-xs font-bold", session.accuracy >= 95 ? "border-emerald-400/20 bg-emerald-400/10 text-emerald-400" : session.accuracy >= 85 ? "border-amber-400/20 bg-amber-400/10 text-amber-400" : "border-red-400/20 bg-red-400/10 text-red-400")}>{session.accuracy >= 95 && <CheckCircle2 className="h-3 w-3" />}{Math.round(session.accuracy)}%</span></td>
                   <td className="px-4 py-4 font-mono text-sm">{session.totalErrors}</td>
-                  <td className="px-4 py-4 text-sm text-zinc-600 min-w-[80px]">{Math.ceil(session.sessionDuration / 60)}m</td>
+                  <td className="px-4 py-4 text-sm text-zinc-400 min-w-[80px]">{Math.ceil(session.sessionDuration / 60)}m</td>
                 </motion.tr>
               ))}
             </tbody>
@@ -935,7 +937,7 @@ export function WeakZonesPanel({ zones }: { zones: WeakZoneModel[] }) {
   return (
     <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.8 }}>
       <GlowCard className="p-6">
-        <div className="mb-6"><p className="text-[11px] font-bold uppercase tracking-[0.18em] text-zinc-600">Focus Areas</p><h2 className="mt-1 text-xl font-bold text-white">Keys Requiring Attention</h2></div>
+        <div className="mb-6"><p className="text-[11px] font-bold uppercase tracking-[0.18em] text-zinc-400">Focus Areas</p><h2 className="mt-1 text-xl font-bold text-white">Keys Requiring Attention</h2></div>
         {zones.length > 0 ? (
           <div className="space-y-4">
             {zones.map((zone, i) => {
@@ -955,7 +957,7 @@ export function WeakZonesPanel({ zones }: { zones: WeakZoneModel[] }) {
                         {(zone.keys.length ? zone.keys : ["Focus"]).map((key) => (
                           <motion.a
                             key={key}
-                            href={`/practice?focus=${encodeURIComponent(key)}`}
+                            href={`/practice/weak-keys?keys=${encodeURIComponent(key)}`}
                             whileHover={{ scale: 1.08 }}
                             whileTap={{ scale: 0.95 }}
                             className="rounded-lg border border-red-400/20 bg-red-400/10 px-3 py-1.5 font-mono text-sm font-bold text-red-300 transition hover:bg-red-400/20"
@@ -971,11 +973,11 @@ export function WeakZonesPanel({ zones }: { zones: WeakZoneModel[] }) {
             })}
           </div>
         ) : (
-          <div className="rounded-2xl border border-dashed border-white/[0.08] bg-white/[0.025] p-6 text-sm font-semibold text-zinc-500">
+          <div className="rounded-2xl border border-dashed border-white/[0.08] bg-white/[0.025] p-6 text-sm font-semibold text-zinc-400">
             Complete a few practice sessions to unlock real weak-zone telemetry.
           </div>
         )}
-        <motion.a href="/practice?focus=weak-keys" whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }} className="mt-5 flex w-full items-center justify-center rounded-xl border border-white/[0.08] bg-[#1A1A1A] py-3.5 text-sm font-bold text-white transition hover:border-white/[0.14]">Start Weak Key Drill</motion.a>
+        <motion.a href="/practice/weak-keys" whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }} className="mt-5 flex w-full items-center justify-center rounded-xl border border-white/[0.08] bg-[#1A1A1A] py-3.5 text-sm font-bold text-white transition hover:border-white/[0.14]">Start Weak Key Drill</motion.a>
       </GlowCard>
     </motion.div>
   );

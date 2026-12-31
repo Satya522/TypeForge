@@ -5,13 +5,18 @@ import { Button } from "@/components/ui/button";
 import { Play, Crosshair, Zap, Skull, Activity, Timer } from "lucide-react";
 import { useMechanicalSound } from "@/hooks/useMechanicalSound";
 import { motion, AnimatePresence } from "framer-motion";
+import { recordGameSession } from "@/lib/recordGameSession";
 
 const SNIPPETS = [
   "const a = 1;", "() => {}", "display: flex;", "margin: 0;", "import React",
   "function run()", "return null;", "if (err) throw err;", "console.log()", "justify-center",
   "git push -f", "try {", "} catch (e) {", "Array.isArray()", "Object.keys()",
   "await fetch()", "JSON.stringify()", "export default", "opacity: 0.5;",
-  "setTimeout()", "clearTimeout()", "let index = 0;", "border-radius: 8px;"
+  "setTimeout()", "clearTimeout()", "let index = 0;", "border-radius: 8px;",
+  "async function()", "Promise.all()", "useState(null)", "useEffect(() =>",
+  "type Props = {}", "interface User", "npm run build", "npx tsc --noEmit",
+  "git status -sb", "SELECT * FROM", "ORDER BY desc", "position: sticky;",
+  "grid-cols-3", "backdrop-blur", "requestAnimationFrame", "localStorage.getItem"
 ];
 
 const GAME_DURATION = 60;
@@ -53,6 +58,12 @@ export default function SyntaxShooterGame() {
   const [targets, setTargets] = useState<TargetNode[]>([]);
   const [activeTargetId, setActiveTargetId] = useState<string | null>(null);
   const [typedTargetText, setTypedTargetText] = useState("");
+  const healthRef = useRef(MAX_HEALTH);
+  const activeTargetIdRef = useRef<string | null>(null);
+  const statsRef = useRef({ hits: 0, misses: 0, startTime: 0, saved: false });
+
+  useEffect(() => { healthRef.current = health; }, [health]);
+  useEffect(() => { activeTargetIdRef.current = activeTargetId; }, [activeTargetId]);
 
   const engine = useRef({
     particles: [] as Particle[],
@@ -66,18 +77,20 @@ export default function SyntaxShooterGame() {
   const generateTarget = useCallback((existing: TargetNode[] = []): TargetNode => {
     let safeX = 15 + Math.random() * 70;
     for (let i = 0; i < 15; i++) {
-       // Avoid overlapping with anything in the upper 35% of the screen within 25% horizontal space
        if (!existing.find(t => t.y < 35 && Math.abs(t.x - safeX) < 25)) break;
        safeX = 15 + Math.random() * 70;
     }
     const hues = ['text-cyan-400', 'text-emerald-400', 'text-fuchsia-400', 'text-indigo-400', 'text-rose-300', 'text-blue-400'];
-    
+    const activeTexts = new Set(existing.map(t => t.text));
+    const candidates = SNIPPETS.filter(s => !activeTexts.has(s));
+    const pool = candidates.length > 0 ? candidates : SNIPPETS;
+
     return {
       id: Math.random().toString(36).substring(2, 9),
-      text: SNIPPETS[Math.floor(Math.random() * SNIPPETS.length)],
+      text: pool[Math.floor(Math.random() * pool.length)],
       x: safeX,
-      y: -10, // Start above the screen
-      speed: 0.03 + Math.random() * 0.04, // Falling speed slightly reduced
+      y: -10,
+      speed: 0.03 + Math.random() * 0.04,
       hue: hues[Math.floor(Math.random() * hues.length)]
     };
   }, []);
@@ -97,6 +110,9 @@ export default function SyntaxShooterGame() {
   }, [resize]);
 
   const initGame = () => {
+    healthRef.current = MAX_HEALTH;
+    activeTargetIdRef.current = null;
+    statsRef.current = { hits: 0, misses: 0, startTime: Date.now(), saved: false };
     setStatus("countdown");
     setCountdown(3);
     setHealth(MAX_HEALTH);
@@ -196,15 +212,15 @@ export default function SyntaxShooterGame() {
         ctx.globalCompositeOperation = 'source-over';
       }
 
+      let damaged = false;
       setTargets(prev => {
-        let newHealth = health;
         const nextTargets = prev.map(t => ({
           ...t,
           y: t.y + t.speed * (dt / 16)
         })).filter(t => {
           if (t.y > 105) {
-            newHealth -= 10;
-            if (activeTargetId === t.id) {
+            damaged = true;
+            if (activeTargetIdRef.current === t.id) {
               setActiveTargetId(null);
               setTypedTargetText("");
               setCombo(0);
@@ -214,20 +230,21 @@ export default function SyntaxShooterGame() {
           return true;
         });
 
-        if (newHealth !== health) {
-             setHealth(newHealth);
-             playSound('error');
-             if (newHealth <= 0) setStatus('gameover');
+        if (damaged) {
+          const nextHp = Math.max(0, healthRef.current - 10);
+          healthRef.current = nextHp;
+          setHealth(nextHp);
+          playSound('error');
+          if (nextHp <= 0) setStatus('gameover');
         }
-        
+
+        if (now - eng.lastSpawnTime > eng.spawnInterval) {
+          eng.lastSpawnTime = now;
+          eng.spawnInterval = Math.max(600, eng.spawnInterval - 30);
+          return [...nextTargets, generateTarget(nextTargets)];
+        }
         return nextTargets;
       });
-
-      if (now - eng.lastSpawnTime > eng.spawnInterval) {
-        setTargets(prev => [...prev, generateTarget(prev)]);
-        eng.lastSpawnTime = now;
-        eng.spawnInterval = Math.max(600, eng.spawnInterval - 30);
-      }
 
       rafId = requestAnimationFrame(loop);
     };
@@ -248,7 +265,23 @@ export default function SyntaxShooterGame() {
       cancelAnimationFrame(rafId);
       clearInterval(timerInterval);
     };
-  }, [status, health, activeTargetId, playSound, generateTarget]);
+  }, [status, playSound, generateTarget]);
+
+  useEffect(() => {
+    if (status !== "gameover" || statsRef.current.saved || statsRef.current.startTime === 0) return;
+    statsRef.current.saved = true;
+    const durationMs = Math.max(1500, Date.now() - statsRef.current.startTime);
+    const { hits, misses } = statsRef.current;
+    const acc = Math.round((hits / Math.max(1, hits + misses)) * 100);
+    const wpm = Math.round((hits / 5) / (durationMs / 60000));
+    recordGameSession({
+      gameId: "syntax-shooter",
+      wpm,
+      accuracy: acc,
+      errors: misses,
+      durationMs,
+    });
+  }, [status]);
 
   useEffect(() => {
     if (status !== "playing") return;
@@ -261,6 +294,11 @@ export default function SyntaxShooterGame() {
   const handleInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (status !== "playing") return;
     const val = e.target.value;
+    if (val.length === 0) {
+      setActiveTargetId(null);
+      setTypedTargetText("");
+      return;
+    }
     
     let currentTarget = targets.find(t => t.id === activeTargetId);
     
@@ -271,6 +309,7 @@ export default function SyntaxShooterGame() {
         currentTarget = possibleTargets.reduce((prev, current) => (prev.y > current.y) ? prev : current);
         setActiveTargetId(currentTarget.id);
       } else {
+        statsRef.current.misses += 1;
         playSound('error');
         setCombo(0);
         return;
@@ -282,6 +321,7 @@ export default function SyntaxShooterGame() {
     const expectedMatch = currentTarget.text.substring(0, val.length);
     
     if (val.toLowerCase() === expectedMatch.toLowerCase()) {
+      statsRef.current.hits += 1;
       playSound('normal');
       setTypedTargetText(currentTarget.text.substring(0, val.length));
 
@@ -377,7 +417,7 @@ export default function SyntaxShooterGame() {
 
       {/* Futuristic HUD */}
       {status === "playing" && (
-        <div className="absolute top-6 left-8 right-8 flex justify-between items-start z-20 pointer-events-none">
+        <div className="absolute top-14 sm:top-6 left-4 sm:left-8 right-4 sm:right-44 lg:right-32 flex justify-between items-start gap-2 z-20 pointer-events-none">
           
           <motion.div initial={{ x: -20, opacity: 0 }} animate={{ x: 0, opacity: 1 }} className="flex flex-col gap-4">
             <div className="group relative bg-[#0a0204]/60 backdrop-blur-3xl border border-rose-500/10 px-6 py-4 rounded-xl flex flex-col gap-3">

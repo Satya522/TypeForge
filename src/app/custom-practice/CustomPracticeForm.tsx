@@ -13,16 +13,16 @@ export default function CustomPracticeForm() {
       {!started ? (
         <>
           <div>
-            <label htmlFor="customText" className="mb-1 block text-sm font-medium text-gray-300">
-              Enter text for practice
+            <label htmlFor="customText" className="mb-2 block text-sm font-medium text-slate-300">
+              Enter or paste text for practice
             </label>
             <textarea
               id="customText"
               value={text}
               onChange={(e) => setText(e.target.value)}
               rows={6}
-              className="w-full rounded-md border border-surface-300 bg-surface-100 px-3 py-2 text-gray-100 placeholder-gray-500 focus:border-accent-200 focus:outline-none"
-              placeholder="Type or paste any text here..."
+              className="w-full rounded-xl border border-white/12 bg-[#060b16] px-4 py-3 text-slate-100 placeholder:text-slate-500 focus:border-[#4f8dfd] focus:outline-none"
+              placeholder="Paste documentation, code snippets, or paragraphs you want to drill..."
             />
           </div>
           <Button disabled={!text.trim()} onClick={() => setStarted(true)}>
@@ -30,7 +30,12 @@ export default function CustomPracticeForm() {
           </Button>
         </>
       ) : (
-        <CustomPracticeClient text={text} />
+        <CustomPracticeClient
+          text={text.trim()}
+          mode="custom-practice"
+          onBack={() => setStarted(false)}
+          backLabel="Edit Text"
+        />
       )}
     </div>
   );

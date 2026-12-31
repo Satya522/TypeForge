@@ -123,7 +123,7 @@ export default function NavUserActions({
           type="button"
           onClick={onSignIn}
           whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
-          className="inline-flex h-[36px] items-center justify-center rounded-full border border-transparent px-5 text-[13.5px] font-[520] leading-none tracking-[-0.01em] text-[#9aa0a6] transition-colors duration-150 hover:border-white/[0.08] hover:bg-white/[0.08] hover:font-semibold hover:text-white hover:![transform:none]"
+          className="inline-flex h-[36px] items-center justify-center rounded-full border border-transparent px-5 text-[13.5px] font-medium leading-none tracking-[-0.01em] text-slate-200 transition-colors duration-150 hover:border-white/[0.1] hover:bg-white/[0.08] hover:font-semibold hover:text-white hover:![transform:none]"
         >
           Log in
         </motion.button>

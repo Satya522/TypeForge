@@ -36,6 +36,8 @@ type LessonPath = {
 
 export default function AdminClient({ initialPaths }: { initialPaths: LessonPath[] }) {
   const [expandedPaths, setExpandedPaths] = useState<Set<string>>(new Set());
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
   
   // Modals state
   const [pathModal, setPathModal] = useState<{ isOpen: boolean; mode: 'create' | 'edit'; data: Partial<LessonPath> | null }>({ isOpen: false, mode: 'create', data: null });
@@ -52,62 +54,97 @@ export default function AdminClient({ initialPaths }: { initialPaths: LessonPath
 
   const handleSavePath = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    const data = {
-      title: formData.get('title') as string,
-      slug: formData.get('slug') as string,
-      description: formData.get('description') as string,
-      order: parseInt(formData.get('order') as string),
-      difficulty: formData.get('difficulty') as 'EASY' | 'MEDIUM' | 'HARD',
-    };
+    setActionError(null);
+    setIsSubmitting(true);
+    try {
+      const formData = new FormData(e.currentTarget);
+      const data = {
+        title: formData.get('title') as string,
+        slug: formData.get('slug') as string,
+        description: formData.get('description') as string,
+        order: parseInt(formData.get('order') as string, 10) || 0,
+        difficulty: formData.get('difficulty') as 'EASY' | 'MEDIUM' | 'HARD',
+      };
 
-    if (pathModal.mode === 'create') {
-      await createLessonPath(data);
-    } else if (pathModal.data?.id) {
-      await updateLessonPath(pathModal.data.id, data);
+      if (pathModal.mode === 'create') {
+        await createLessonPath(data);
+      } else if (pathModal.data?.id) {
+        await updateLessonPath(pathModal.data.id, data);
+      }
+      setPathModal({ isOpen: false, mode: 'create', data: null });
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Unable to save lesson path.');
+    } finally {
+      setIsSubmitting(false);
     }
-    setPathModal({ isOpen: false, mode: 'create', data: null });
   };
 
   const handleDeletePath = async (id: string) => {
-    if (confirm('Are you sure you want to delete this Lesson Path and all its lessons?')) {
+    if (!confirm('Are you sure you want to delete this Lesson Path and all its lessons?')) return;
+    setActionError(null);
+    setIsSubmitting(true);
+    try {
       await deleteLessonPath(id);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Unable to delete lesson path.');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   const handleSaveLesson = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    const data = {
-      lessonPathId: formData.get('lessonPathId') as string,
-      title: formData.get('title') as string,
-      slug: formData.get('slug') as string,
-      description: formData.get('description') as string,
-      order: parseInt(formData.get('order') as string),
-      difficulty: formData.get('difficulty') as 'EASY' | 'MEDIUM' | 'HARD',
-      xpReward: parseInt(formData.get('xpReward') as string),
-      targetKeys: formData.get('targetKeys') as string,
-    };
+    setActionError(null);
+    setIsSubmitting(true);
+    try {
+      const formData = new FormData(e.currentTarget);
+      const data = {
+        lessonPathId: formData.get('lessonPathId') as string,
+        title: formData.get('title') as string,
+        slug: formData.get('slug') as string,
+        description: formData.get('description') as string,
+        order: parseInt(formData.get('order') as string, 10) || 0,
+        difficulty: formData.get('difficulty') as 'EASY' | 'MEDIUM' | 'HARD',
+        xpReward: parseInt(formData.get('xpReward') as string, 10) || 50,
+        targetKeys: formData.get('targetKeys') as string,
+      };
 
-    if (lessonModal.mode === 'create') {
-      await createLesson(data);
-    } else if (lessonModal.data?.id) {
-      await updateLesson(lessonModal.data.id, data);
+      if (lessonModal.mode === 'create') {
+        await createLesson(data);
+      } else if (lessonModal.data?.id) {
+        await updateLesson(lessonModal.data.id, data);
+      }
+      setLessonModal({ isOpen: false, mode: 'create', data: null });
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Unable to save lesson.');
+    } finally {
+      setIsSubmitting(false);
     }
-    setLessonModal({ isOpen: false, mode: 'create', data: null });
   };
 
   const handleDeleteLesson = async (id: string) => {
-    if (confirm('Are you sure you want to delete this Lesson?')) {
+    if (!confirm('Are you sure you want to delete this Lesson?')) return;
+    setActionError(null);
+    setIsSubmitting(true);
+    try {
       await deleteLesson(id);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Unable to delete lesson.');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   return (
     <div className="space-y-6">
+      {actionError && (
+        <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+          {actionError}
+        </div>
+      )}
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-semibold text-white">Lesson Paths</h2>
-        <Button onClick={() => setPathModal({ isOpen: true, mode: 'create', data: null })}>
+        <Button disabled={isSubmitting} onClick={() => setPathModal({ isOpen: true, mode: 'create', data: null })}>
           <Plus className="w-4 h-4 mr-2" /> Add Path
         </Button>
       </div>
@@ -125,8 +162,8 @@ export default function AdminClient({ initialPaths }: { initialPaths: LessonPath
                 </div>
               </div>
               <div className="flex gap-2">
-                <Button variant="ghost" size="sm" onClick={() => setLessonModal({ isOpen: true, mode: 'create', data: { lessonPathId: path.id } })}>
-                  <Plus className="w-4 h-4 text-accent-200" />
+                <Button variant="ghost" size="sm" disabled={isSubmitting} onClick={() => setLessonModal({ isOpen: true, mode: 'create', data: { lessonPathId: path.id } })}>
+                  <Plus className="w-4 h-4 text-[#4f8dfd]" />
                 </Button>
                 <Button variant="ghost" size="sm" onClick={() => setPathModal({ isOpen: true, mode: 'edit', data: path })}>
                   <Edit className="w-4 h-4 text-gray-300" />

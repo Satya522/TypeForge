@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import Footer from '@/components/Footer';
 import prisma from '@/lib/prisma';
 import LearnPathCards from './LearnPathCards';
@@ -12,7 +13,22 @@ export const metadata = {
 
 export const dynamic = 'force-dynamic';
 
-export default async function LearnPage() {
+type LearnFilter = 'home-row' | 'beginner' | 'advanced' | null;
+
+function resolveFilter(view?: string, level?: string): LearnFilter {
+  if (view === 'home-row') return 'home-row';
+  if (level === 'beginner') return 'beginner';
+  if (level === 'advanced') return 'advanced';
+  return null;
+}
+
+export default async function LearnPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ view?: string; level?: string }>;
+}) {
+  const params = (await searchParams) ?? {};
+  const activeFilter = resolveFilter(params.view, params.level);
   const lessonPaths = await prisma.lessonPath.findMany({
     orderBy: { order: 'asc' },
     include: { lessons: { select: { id: true } } },
@@ -67,11 +83,26 @@ export default async function LearnPage() {
             </p>
           </div>
 
+          {/* Active filter pill when launched from Browse menu */}
+          {activeFilter && (
+            <div className="-mt-8 mb-8 flex items-center justify-center gap-3">
+              <span className="rounded-full border border-[#4f8dfd]/30 bg-[#4f8dfd]/10 px-3.5 py-1 text-xs font-semibold text-[#8ab4f8]">
+                Focused Track: {activeFilter === 'home-row' ? 'Home Row Mastery' : activeFilter === 'beginner' ? 'Beginner Track' : 'Advanced Track'}
+              </span>
+              <Link
+                href="/learn"
+                className="text-xs font-medium text-slate-300 underline decoration-white/20 transition hover:text-white"
+              >
+                Show all paths
+              </Link>
+            </div>
+          )}
+
           {/* Path Sections */}
           {serializedPaths.length === 0 ? (
-            <p className="text-center text-zinc-600 mt-20">No paths available yet.</p>
+            <p className="text-center text-zinc-400 mt-20">No paths available yet.</p>
           ) : (
-            <LearnPathCards paths={serializedPaths} />
+            <LearnPathCards paths={serializedPaths} activeFilter={activeFilter} />
           )}
         </div>
       </main>

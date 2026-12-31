@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { ShieldAlert, Crosshair, Zap, Trophy, Play, Rocket } from 'lucide-react';
+import { recordGameSession } from '@/lib/recordGameSession';
 
 interface FlyingLetter {
   id: number;
@@ -45,7 +46,9 @@ interface LaserBeam {
   maxLife: number;
 }
 
-const ALPHABET = 'abcdefghijklmnopqrstuvwxyz';
+const ALPHABET_LOWER = 'abcdefghijklmnopqrstuvwxyz';
+const ALPHABET_MIXED = 'abcdefghijklmnopqrstuvwxyz0123456789';
+const ALPHABET_ALL = 'abcdefghijklmnopqrstuvwxyz0123456789!@#$%&*?';
 
 export default function LetterGame() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -56,6 +59,7 @@ export default function LetterGame() {
   const [status, setStatus] = useState<'idle' | 'playing' | 'gameover'>('idle');
   const [score, setScore] = useState(0);
   const [combo, setCombo] = useState(0);
+  const [maxCombo, setMaxCombo] = useState(0);
   const [hp, setHp] = useState(100);
 
   // Mutable Game Engine State
@@ -71,6 +75,10 @@ export default function LetterGame() {
     screenShake: 0,
     score: 0,
     combo: 0,
+    maxCombo: 0,
+    hits: 0,
+    misses: 0,
+    startTime: 0,
     hp: 100,
     width: 800,
     height: 500,
@@ -172,8 +180,16 @@ export default function LetterGame() {
     setScore(0);
     setCombo(0);
     setHp(100);
+    setScore(0);
+    setCombo(0);
+    setMaxCombo(0);
+    setHp(100);
     engine.score = 0;
     engine.combo = 0;
+    engine.maxCombo = 0;
+    engine.hits = 0;
+    engine.misses = 0;
+    engine.startTime = Date.now();
     engine.hp = 100;
     engine.letters = [];
     engine.particles = [];
@@ -210,10 +226,11 @@ export default function LetterGame() {
       engine.spawnInterval = Math.max(300, 1500 / diffMultiplier);
       const currentSpeed = engine.baseSpeed * (0.8 + diffMultiplier * 0.2);
 
-      // Spawn new letter logic
+      // Spawn new letter logic (phase escalation: lower -> +digits -> +symbols)
       if (time - engine.lastLetterSpawn > engine.spawnInterval) {
         engine.lastLetterSpawn = time;
-        const char = ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+        const pool = engine.score > 1600 ? ALPHABET_ALL : engine.score > 650 ? ALPHABET_MIXED : ALPHABET_LOWER;
+        const char = pool[Math.floor(Math.random() * pool.length)];
         const isGolden = Math.random() > 0.95;
         const isDanger = Math.random() > 0.85;
 
@@ -475,7 +492,7 @@ export default function LetterGame() {
         if (hitL.color === '#F59E0B') points = 50; 
         else if (hitL.color === '#EF4444') points = 25; 
         
-        const earned = points * comboMulti;
+        const earned = Math.round(points * comboMulti);
         
         // Spawn Premium Laser Beam
         const premiumLaserColors = ['#00FFFF', '#FF00FF', '#FFFF00', '#39FF14', '#FF3366', '#A855F7'];
@@ -489,8 +506,16 @@ export default function LetterGame() {
           maxLife: 15
         });
         
+        engine.hits += 1;
         setScore(s => s + earned);
-        setCombo(c => c + 1);
+        setCombo(c => {
+          const next = c + 1;
+          if (next > engine.maxCombo) {
+            engine.maxCombo = next;
+            setMaxCombo(next);
+          }
+          return next;
+        });
         spawnExplosion(hitL.x, hitL.y, hitL.color);
         spawnFloatingText(hitL.x, hitL.y, `+${earned}`, hitL.color);
         
@@ -498,6 +523,7 @@ export default function LetterGame() {
       } else {
         // MISS PENALTY
         playSound('error');
+        engine.misses += 1;
         setCombo(0);
         engine.combo = 0;
         engine.screenShake = 8;
@@ -516,6 +542,27 @@ export default function LetterGame() {
     return () => window.removeEventListener('keydown', handleKey);
   }, [status, engine, playSound]);
 
+  useEffect(() => {
+    return () => {
+      audioCtxRef.current?.close?.().catch(() => {});
+    };
+  }, []);
+
+  useEffect(() => {
+    if (status !== 'gameover' || engine.startTime === 0) return;
+    const durationMs = Math.max(1500, Date.now() - engine.startTime);
+    const total = engine.hits + engine.misses;
+    const acc = total > 0 ? Math.round((engine.hits / total) * 100) : 100;
+    const wpm = Math.round((engine.hits / 5) / (durationMs / 60000));
+    recordGameSession({
+      gameId: 'letter-rain',
+      wpm,
+      accuracy: acc,
+      errors: engine.misses,
+      durationMs,
+    });
+  }, [status, engine]);
+
   const spawnFloatingText = (x: number, y: number, text: string, color: string) => {
     engine.floatingTexts.push({ x, y, text, color, life: 40, maxLife: 40 });
   };
@@ -530,7 +577,6 @@ export default function LetterGame() {
           <canvas 
             ref={canvasRef} 
             className="block w-full h-full"
-            style={{ imageRendering: 'pixelated' }}
           />
         )}
 
@@ -559,7 +605,7 @@ export default function LetterGame() {
 
         {/* HUD Overlay */}
         {status === 'playing' && (
-          <div className="absolute top-0 inset-x-0 p-6 flex justify-between items-start pointer-events-none z-20">
+          <div className="absolute top-0 inset-x-0 p-4 pr-36 sm:pl-6 sm:pr-44 lg:pr-32 flex justify-between items-start pointer-events-none z-20">
             <div>
               <p className="text-[#39FF14] text-xs font-bold uppercase tracking-widest mb-1 shadow-[#39FF14]">Score Matrix</p>
               <p className="text-4xl text-white font-black tabular-nums drop-shadow-lg">{score.toLocaleString()}</p>
@@ -618,7 +664,7 @@ export default function LetterGame() {
                 <div className="bg-black/60 border border-white/10 rounded-3xl p-8 backdrop-blur-2xl shadow-2xl">
                   <p className="text-gray-400 uppercase tracking-[0.3em] text-xs font-bold mb-3">Final Score</p>
                   <p className="text-7xl text-[#39FF14] font-black drop-shadow-[0_0_30px_rgba(57,255,20,0.4)]">{score.toLocaleString()}</p>
-                  <p className="text-gray-500 text-sm mt-4 font-bold">MAX COMBO: {engine.combo}</p>
+                  <p className="text-gray-400 text-sm mt-4 font-bold">MAX COMBO: {maxCombo}x</p>
                 </div>
 
                 <Button 

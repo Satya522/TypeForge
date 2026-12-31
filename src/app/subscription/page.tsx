@@ -7,7 +7,7 @@ import { Check, Crown, Sparkles, Zap } from 'lucide-react';
 
 const FREE_FEATURES = [
   'All structured learning paths & home-row lessons',
-  'All 9 arcade typing games & Zen Garden',
+  'All 12 arcade typing games & Zen Garden',
   'Code Practice, Custom Passages & Dictation',
   'Personal WPM & accuracy telemetry analytics',
 ];
@@ -23,9 +23,29 @@ export default function SubscriptionPage() {
   const [joinedWaitlist, setJoinedWaitlist] = useState(false);
   const [email, setEmail] = useState('');
 
+  React.useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem('typeforge-pro-waitlist');
+      if (saved) {
+        setEmail(saved);
+        setJoinedWaitlist(true);
+      }
+    } catch {
+      // ignore storage access issues
+    }
+  }, []);
+
   const handleWaitlist = (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmed = email.trim();
+    if (!trimmed) return;
+    setEmail(trimmed);
     setJoinedWaitlist(true);
+    try {
+      window.localStorage.setItem('typeforge-pro-waitlist', trimmed);
+    } catch {
+      // ignore storage access issues
+    }
   };
 
   return (
@@ -107,7 +127,7 @@ export default function SubscriptionPage() {
 
             {joinedWaitlist ? (
               <div className="mt-8 rounded-xl border border-[#00d4b8]/35 bg-[#00d4b8]/10 px-4 py-3 text-center text-sm font-medium text-[#00d4b8]">
-                Noted! You&apos;ll be notified when TypeForge Pro billing opens.
+                Interest saved for <span className="font-semibold text-white">{email}</span>. TypeForge Pro billing is not live yet — all Pro-slotted features remain free while in preview.
               </div>
             ) : (
               <form onSubmit={handleWaitlist} className="mt-8 flex flex-col gap-2.5 sm:flex-row">

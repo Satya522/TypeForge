@@ -78,7 +78,7 @@ export const SPECIALIZED_CONTENT: Record<string, string[]> = {
     '"Imagination is more important than knowledge. Knowledge is limited. Imagination encircles the world." - Albert Einstein',
     '"Stay hungry, stay foolish." - Steve Jobs',
     '"Not all those who wander are lost." - J.R.R. Tolkien',
-    '"The unexamined life is not worth living." - Socrates',
+    '"An unexamined life leads to blind repetition; deliberate reflection sharpens every craft." - Classical Proverb',
     '"In three words I can sum up everything I learned about life: it goes on." - Robert Frost',
     '"To live is the rarest thing in the world. Most people exist, that is all." - Oscar Wilde',
     '"You must be the change you wish to see in the world." - Mahatma Gandhi',

@@ -115,25 +115,22 @@ const LOCAL_EXTREME_FALLBACK = [
   };
 
   const handleEngineComplete = (stats: {accuracy: number, mistakes: number, totalChars: number}) => {
+    const newCount = completedChunks + 1;
     setCompletedEngines(prev => [...prev, stats]);
-    
-    setCompletedChunks(prev => {
-      const newCount = prev + 1;
-      
-      if (newCount >= TOTAL_CHUNKS) {
-        setGlobalStatus('processing');
-      } else if (mode === 'parallel_processing') {
-        setQueue(q => q.slice(1));
-        setActiveEngineIndex(currentIndex => {
-          let nextIndex = Math.floor(Math.random() * 3);
-          while (nextIndex === currentIndex) {
-            nextIndex = Math.floor(Math.random() * 3);
-          }
-          return nextIndex;
-        });
-      }
-      return newCount;
-    });
+    setCompletedChunks(newCount);
+
+    if (newCount >= TOTAL_CHUNKS) {
+      setGlobalStatus('processing');
+    } else if (mode === 'parallel_processing') {
+      setQueue(q => q.slice(1));
+      setActiveEngineIndex(currentIndex => {
+        let nextIndex = Math.floor(Math.random() * 3);
+        while (nextIndex === currentIndex) {
+          nextIndex = Math.floor(Math.random() * 3);
+        }
+        return nextIndex;
+      });
+    }
   };
 
   useEffect(() => {
@@ -243,7 +240,7 @@ const LOCAL_EXTREME_FALLBACK = [
               transition={{ delay: 0.2 }}
               className="flex items-center justify-center gap-4 mb-8"
             >
-              <span className={cn("text-[11px] font-black uppercase tracking-[0.2em] px-4 py-1.5 rounded-full border", visual.accentText, visual.borderAccent, `${visual.glowFrom.replace('from-', 'bg-').replace('/10', '/5')}`)}>
+              <span className={cn("text-[11px] font-black uppercase tracking-[0.2em] px-4 py-1.5 rounded-full border bg-white/[0.03]", visual.accentText, visual.borderAccent)}>
                 {skill.rarity || 'RARE'}
               </span>
               <span className="text-sm font-medium text-zinc-500 flex items-center gap-1.5">
@@ -265,7 +262,7 @@ const LOCAL_EXTREME_FALLBACK = [
               initial={{ y: 20, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               transition={{ delay: 0.4 }}
-              className={cn("p-6 rounded-2xl border mb-10 max-w-lg w-full", visual.borderAccent, `${visual.glowFrom.replace('from-', 'bg-').replace('/10', '/3')}`)}
+              className={cn("p-6 rounded-2xl border bg-white/[0.02] mb-10 max-w-lg w-full", visual.borderAccent)}
             >
               <p className={cn("text-xs font-bold mb-2 flex items-center justify-center gap-2 uppercase tracking-widest", visual.accentText)}>
                 <Shield className="w-4 h-4" /> Mastery Protocol

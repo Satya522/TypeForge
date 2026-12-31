@@ -404,12 +404,13 @@ function TrainingHeader({
           Get practice plan
           <ArrowUpRight className="h-4 w-4" />
         </button>
-        <a
-          href="/analytics?tab=habits"
-          className="text-sm font-medium text-white/40 transition hover:text-white/70"
+        <button
+          type="button"
+          onClick={onGetPracticePlan}
+          className="text-sm font-medium text-zinc-400 transition hover:text-white"
         >
-          View habits →
-        </a>
+          Weak-key drill →
+        </button>
       </nav>
     </header>
   );

@@ -449,13 +449,13 @@ export default function Navbar() {
         style={{ pointerEvents: (fullNavIsHidden && !isDesktopIdle) ? 'auto' : 'none' }}
         className="fixed top-4 right-5 z-50 hidden items-center gap-2.5 lg:flex"
       >
-        <Link href="/register">
+        <Link href={session ? '/dashboard' : '/register'}>
           <motion.span
             whileHover={prefersReducedMotion ? undefined : { scale: 1.035, y: -1 }}
             whileTap={prefersReducedMotion ? undefined : { scale: 0.975 }}
             className="group inline-flex items-center gap-1.5 rounded-full bg-[#1a73e8] px-5 py-3 text-[13px] font-semibold text-white shadow-[0_2px_8px_rgba(26,115,232,0.3),0_16px_44px_rgba(26,115,232,0.22)] transition-all duration-200 hover:bg-[#236ff2] hover:shadow-[0_4px_14px_rgba(26,115,232,0.42),0_18px_48px_rgba(26,115,232,0.28)]"
           >
-            Start typing
+            {session ? 'Dashboard' : 'Start typing'}
             <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
           </motion.span>
         </Link>

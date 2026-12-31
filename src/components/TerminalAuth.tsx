@@ -1508,14 +1508,14 @@ export default function TerminalAuth({
               <button
                 type="button"
                 onClick={() => signIn("google", { callbackUrl: targetPath })}
-                className="hidden rounded-md border border-[#30363d] bg-[#0d1117] px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-300 transition hover:border-[#4f8dfd] hover:text-white sm:inline-flex"
+                className="inline-flex rounded-md border border-[#30363d] bg-[#0d1117] px-2 sm:px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-300 transition hover:border-[#4f8dfd] hover:text-white"
               >
                 Google
               </button>
               <button
                 type="button"
                 onClick={() => signIn("github", { callbackUrl: targetPath })}
-                className="hidden rounded-md border border-[#30363d] bg-[#0d1117] px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-300 transition hover:border-[#4f8dfd] hover:text-white sm:inline-flex"
+                className="inline-flex rounded-md border border-[#30363d] bg-[#0d1117] px-2 sm:px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-300 transition hover:border-[#4f8dfd] hover:text-white"
               >
                 GitHub
               </button>

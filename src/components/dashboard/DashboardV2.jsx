@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import './DashboardV2.css';
 
 // ============================================================================
@@ -212,8 +213,16 @@ function RealtimeCard({ data, delay }) {
 }
 
 function PracticeCard({ data, delay }) {
+  const router = useRouter();
   const ref = useRef(null);
   const onMove = useCardGlow(ref);
+  const [topic, setTopic] = useState('');
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const cleaned = topic.trim();
+    router.push(cleaned ? `/ai-practice?topic=${encodeURIComponent(cleaned)}` : '/ai-practice');
+  };
 
   return (
     <div className="db2-card" ref={ref} onMouseMove={onMove} style={{ '--db2-delay': delay }}>
@@ -232,15 +241,18 @@ function PracticeCard({ data, delay }) {
         ))}
       </div>
 
-      <div className="db2-input-wrap">
+      <form className="db2-input-wrap" onSubmit={handleSubmit}>
         <input
           type="text"
           className="db2-input"
           placeholder={data.inputPlaceholder}
-          readOnly
+          value={topic}
+          onChange={(e) => setTopic(e.target.value)}
         />
-        <span className="db2-sparkle">✨</span>
-      </div>
+        <button type="submit" className="db2-sparkle" aria-label="Launch AI practice topic" style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
+          ✨
+        </button>
+      </form>
     </div>
   );
 }
