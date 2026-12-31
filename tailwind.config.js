@@ -5,7 +5,7 @@ import plugin from 'tailwindcss/plugin';
 export default {
   darkMode: 'class',
   content: [
-    './src/**/*.{ts,tsx}',
+    './src/**/*.{ts,tsx,md}',
   ],
   theme: {
     extend: {
